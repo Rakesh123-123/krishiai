@@ -46,6 +46,9 @@ export type NavPage =
 
 export interface LiveWeatherSnapshot {
   locationName: string;
+  query?: string;
+  latitude?: number;
+  longitude?: number;
   temperature: number;
   feelsLike: number;
   humidity: number;
@@ -93,8 +96,9 @@ interface AppContextValue {
   knowledgeArticles: KnowledgeArticleRecord[];
 
   weatherSnapshot: LiveWeatherSnapshot | null;
-  setWeatherSnapshot: (w: LiveWeatherSnapshot | null) => void;
-  refreshWeatherForLocation: (query?: string) => Promise<void>;
+  setWeatherSnapshot: (w: LiveWeatherSnapshot | null, persist?: boolean) => void;
+  refreshWeatherForLocation: (query?: string, persist?: boolean) => Promise<boolean>;
+  refreshWeatherByCoords: (lat: number, lon: number, persist?: boolean) => Promise<boolean>;
 
   isKrishiBotOpen: boolean;
   setIsKrishiBotOpen: (open: boolean) => void;
@@ -135,9 +139,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [marketFavorites, setMarketFavorites] = useState<MarketFavoriteRecord[]>([]);
   const [knowledgeArticles, setKnowledgeArticles] = useState<KnowledgeArticleRecord[]>([]);
 
-  const [weatherSnapshot, setWeatherSnapshot] = useState<LiveWeatherSnapshot | null>(null);
+  const [weatherSnapshot, setWeatherSnapshotState] = useState<LiveWeatherSnapshot | null>(null);
   const [isKrishiBotOpen, setIsKrishiBotOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
+
+  const setWeatherSnapshot = useCallback((w: LiveWeatherSnapshot | null, persist = true) => {
+    setWeatherSnapshotState(w);
+    if (w && persist) {
+      try {
+        localStorage.setItem(
+          'krishiai_weather_place',
+          JSON.stringify(
+            w.query
+              ? { query: w.query }
+              : w.latitude !== undefined && w.longitude !== undefined
+              ? { lat: w.latitude, lon: w.longitude }
+              : { query: w.locationName.split(',')[0]?.trim() }
+          )
+        );
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
+  }, []);
 
   const notify = useCallback((type: ToastNotice['type'], message: string) => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -193,26 +217,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [firebaseUser]
   );
 
-  const refreshWeatherForLocation = useCallback(async (query?: string) => {
-    try {
-      const target = query?.trim() || 'Kolkata';
-      const res = await fetch(`/api/weather?q=${encodeURIComponent(target)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      setWeatherSnapshot({
-        locationName: data.locationName,
-        temperature: data.current.temperature,
-        feelsLike: data.current.feelsLike,
-        humidity: data.current.humidity,
-        windSpeed: data.current.windSpeed,
-        condition: data.current.condition,
-        rainProbabilityMax: data.today.rainProbabilityMax,
-        fieldSummary: data.farmingAdvice.fieldSummary,
-      });
-    } catch {
-      // Weather will load when user visits Weather module
-    }
-  }, []);
+  const refreshWeatherForLocation = useCallback(
+    async (query?: string, persist = false): Promise<boolean> => {
+      try {
+        const target = query?.trim() || 'Kolkata';
+        const res = await fetch(`/api/weather?q=${encodeURIComponent(target)}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        setWeatherSnapshot(
+          {
+            locationName: data.locationName,
+            query: target,
+            latitude: data.latitude,
+            longitude: data.longitude,
+            temperature: data.current.temperature,
+            feelsLike: data.current.feelsLike,
+            humidity: data.current.humidity,
+            windSpeed: data.current.windSpeed,
+            condition: data.current.condition,
+            rainProbabilityMax: data.today.rainProbabilityMax,
+            fieldSummary: data.farmingAdvice.fieldSummary,
+          },
+          persist
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [setWeatherSnapshot]
+  );
+
+  const refreshWeatherByCoords = useCallback(
+    async (lat: number, lon: number, persist = true): Promise<boolean> => {
+      try {
+        const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        setWeatherSnapshot(
+          {
+            locationName: data.locationName,
+            latitude: data.latitude,
+            longitude: data.longitude,
+            temperature: data.current.temperature,
+            feelsLike: data.current.feelsLike,
+            humidity: data.current.humidity,
+            windSpeed: data.current.windSpeed,
+            condition: data.current.condition,
+            rainProbabilityMax: data.today.rainProbabilityMax,
+            fieldSummary: data.farmingAdvice.fieldSummary,
+          },
+          persist
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [setWeatherSnapshot]
+  );
 
   const loadUserRecords = useCallback(async (user: User) => {
     try {
@@ -271,12 +334,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setMarketFavorites(favs);
       setKnowledgeArticles(articles);
 
-      const weatherLoc = profile.district || profile.state || 'Kolkata';
-      refreshWeatherForLocation(weatherLoc);
+      let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
+      try {
+        const raw = localStorage.getItem('krishiai_weather_place');
+        if (raw) savedPlace = JSON.parse(raw);
+      } catch {
+        savedPlace = null;
+      }
+
+      if (savedPlace?.lat !== undefined && savedPlace?.lon !== undefined) {
+        refreshWeatherByCoords(savedPlace.lat, savedPlace.lon, false);
+      } else if (savedPlace?.query) {
+        refreshWeatherForLocation(savedPlace.query, false);
+      } else {
+        const weatherLoc = profile.district || profile.state || 'New Delhi';
+        refreshWeatherForLocation(weatherLoc, false);
+      }
     } catch (err) {
       console.error('Error loading user data:', err);
     }
-  }, [refreshWeatherForLocation]);
+  }, [refreshWeatherByCoords, refreshWeatherForLocation]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -299,12 +376,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         listPublishedArticles()
           .then(setKnowledgeArticles)
           .catch(() => setKnowledgeArticles([]));
-        refreshWeatherForLocation('Kolkata');
+        let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
+        try {
+          const raw = localStorage.getItem('krishiai_weather_place');
+          if (raw) savedPlace = JSON.parse(raw);
+        } catch {
+          savedPlace = null;
+        }
+        if (savedPlace?.lat !== undefined && savedPlace?.lon !== undefined) {
+          refreshWeatherByCoords(savedPlace.lat, savedPlace.lon, false);
+        } else {
+          refreshWeatherForLocation(savedPlace?.query || 'New Delhi', false);
+        }
       }
       setAuthReady(true);
     });
     return () => unsub();
-  }, [loadUserRecords, refreshWeatherForLocation]);
+  }, [loadUserRecords, refreshWeatherByCoords, refreshWeatherForLocation]);
 
   const refreshUserData = useCallback(async () => {
     if (firebaseUser) {
@@ -319,9 +407,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsGuest(true);
     localStorage.setItem('krishiai_guest', '1');
     setActivePage('dashboard');
-    refreshWeatherForLocation('Kolkata');
+    let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
+    try {
+      const raw = localStorage.getItem('krishiai_weather_place');
+      if (raw) savedPlace = JSON.parse(raw);
+    } catch {
+      savedPlace = null;
+    }
+    if (savedPlace?.lat !== undefined && savedPlace?.lon !== undefined) {
+      refreshWeatherByCoords(savedPlace.lat, savedPlace.lon, false);
+    } else {
+      refreshWeatherForLocation(savedPlace?.query || 'New Delhi', false);
+    }
     notify('info', 'Continuing as Guest with limited read/calculator access.');
-  }, [notify, refreshWeatherForLocation]);
+  }, [notify, refreshWeatherByCoords, refreshWeatherForLocation]);
 
   const exitGuestMode = useCallback(() => {
     setIsGuest(false);
@@ -370,6 +469,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         weatherSnapshot,
         setWeatherSnapshot,
         refreshWeatherForLocation,
+        refreshWeatherByCoords,
         isKrishiBotOpen,
         setIsKrishiBotOpen,
         toasts,

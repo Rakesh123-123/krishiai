@@ -94,6 +94,37 @@ export async function fetchLiveWeather(params: {
     locationName = [best.name, best.admin1, best.country].filter(Boolean).join(', ');
   } else {
     locationName = params.query || `${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E`;
+    if (!params.query) {
+      try {
+        const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=10&addressdetails=1`;
+        const revRes = await fetch(revUrl, {
+          headers: { 'User-Agent': 'KrishiAI/1.0' },
+          signal: AbortSignal.timeout(3500),
+        });
+        if (revRes.ok) {
+          const revJson = (await revRes.json()) as {
+            address?: {
+              city?: string;
+              town?: string;
+              village?: string;
+              state_district?: string;
+              county?: string;
+              state?: string;
+              country?: string;
+            };
+          };
+          const addr = revJson.address;
+          if (addr) {
+            const place =
+              addr.city || addr.town || addr.village || addr.state_district || addr.county;
+            const resolved = [place, addr.state, addr.country].filter(Boolean).join(', ');
+            if (resolved) locationName = resolved;
+          }
+        }
+      } catch {
+        // Fallback to formatted coordinates when reverse geocoding is slow/unavailable
+      }
+    }
   }
 
   const forecastUrl =

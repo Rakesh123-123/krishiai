@@ -76,9 +76,13 @@ interface FullWeatherReport {
 }
 
 export function WeatherModule() {
-  const { userProfile, firebaseUser, setWeatherSnapshot, notify, refreshUserData } = useApp();
+  const { userProfile, firebaseUser, weatherSnapshot, setWeatherSnapshot, notify, refreshUserData } = useApp();
   const [searchText, setSearchText] = useState(
-    userProfile?.district || userProfile?.state || 'Kolkata'
+    weatherSnapshot?.query ||
+      weatherSnapshot?.locationName?.split(',')[0]?.trim() ||
+      userProfile?.district ||
+      userProfile?.state ||
+      'Kolkata'
   );
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -98,6 +102,9 @@ export function WeatherModule() {
       setReport(data as FullWeatherReport);
       setWeatherSnapshot({
         locationName: data.locationName,
+        query: params.q?.trim(),
+        latitude: data.latitude,
+        longitude: data.longitude,
         temperature: data.current.temperature,
         feelsLike: data.current.feelsLike,
         humidity: data.current.humidity,
@@ -114,7 +121,15 @@ export function WeatherModule() {
   };
 
   useEffect(() => {
-    loadWeather({ q: searchText });
+    if (
+      !weatherSnapshot?.query &&
+      weatherSnapshot?.latitude !== undefined &&
+      weatherSnapshot?.longitude !== undefined
+    ) {
+      loadWeather({ lat: weatherSnapshot.latitude, lon: weatherSnapshot.longitude });
+    } else {
+      loadWeather({ q: searchText });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

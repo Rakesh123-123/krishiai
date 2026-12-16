@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Bell,
   Calculator,
   CloudSun,
+  Compass,
   FlaskConical,
   Landmark,
   Lightbulb,
+  Loader2,
+  MapPin,
   Microscope,
   Sprout,
   Store,
@@ -21,6 +24,8 @@ export function DashboardHome() {
     firebaseUser,
     isGuest,
     weatherSnapshot,
+    refreshWeatherForLocation,
+    refreshWeatherByCoords,
     farms,
     cropHistory,
     diseaseHistory,
@@ -29,8 +34,53 @@ export function DashboardHome() {
     knowledgeArticles,
     setActivePage,
     setIsKrishiBotOpen,
+    notify,
     t,
   } = useApp();
+
+  const [editingPlace, setEditingPlace] = useState(false);
+  const [placeInput, setPlaceInput] = useState('');
+  const [updatingPlace, setUpdatingPlace] = useState(false);
+
+  const handlePlaceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = placeInput.trim();
+    if (!target) return;
+    setUpdatingPlace(true);
+    const ok = await refreshWeatherForLocation(target, true);
+    setUpdatingPlace(false);
+    if (ok) {
+      setEditingPlace(false);
+      setPlaceInput('');
+      notify('success', `Weather location updated to ${target}.`);
+    } else {
+      notify('error', `Could not find weather for "${target}". Try a city or district name.`);
+    }
+  };
+
+  const handleDashboardGps = () => {
+    if (!navigator.geolocation) {
+      notify('error', 'Geolocation is not supported in this browser.');
+      return;
+    }
+    setUpdatingPlace(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const ok = await refreshWeatherByCoords(pos.coords.latitude, pos.coords.longitude, true);
+        setUpdatingPlace(false);
+        if (ok) {
+          setEditingPlace(false);
+          notify('success', 'Updated weather to your current GPS location.');
+        } else {
+          notify('error', 'Could not load weather for your GPS coordinates.');
+        }
+      },
+      () => {
+        setUpdatingPlace(false);
+        notify('error', 'Location permission denied. Enter your city or district manually.');
+      }
+    );
+  };
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t.goodMorning : hour < 17 ? t.goodAfternoon : t.goodEvening;
@@ -105,9 +155,10 @@ export function DashboardHome() {
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
             <span>{todayFormatted}</span>
             <span>
-              {userProfile?.district
-                ? `${userProfile.district}, ${userProfile.state}`
-                : weatherSnapshot?.locationName || 'India'}
+              {weatherSnapshot?.locationName ||
+                (userProfile?.district
+                  ? `${userProfile.district}, ${userProfile.state}`
+                  : userProfile?.state || 'India')}
             </span>
           </div>
 
@@ -159,9 +210,55 @@ export function DashboardHome() {
                   {weatherSnapshot.condition}
                 </div>
               </div>
-              <div className="text-xs text-emerald-950/70 dark:text-emerald-100/70 truncate">
-                {weatherSnapshot.locationName}
+              <div className="flex items-center justify-between gap-2 text-xs text-emerald-950/70 dark:text-emerald-100/70">
+                <span className="truncate flex items-center gap-1 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-[#16a34a] shrink-0" />
+                  <span className="truncate">{weatherSnapshot.locationName}</span>
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaceInput(weatherSnapshot.locationName.split(',')[0] || '');
+                      setEditingPlace((v) => !v);
+                    }}
+                    className="text-[11px] font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
+                  >
+                    {editingPlace ? 'Cancel' : 'Change'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDashboardGps}
+                    disabled={updatingPlace}
+                    title="Use current GPS location"
+                    className="p-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-[#163d28] text-[#15803d] dark:text-emerald-300"
+                  >
+                    {updatingPlace ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Compass className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
+              {editingPlace && (
+                <form onSubmit={handlePlaceSubmit} className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={placeInput}
+                    onChange={(e) => setPlaceInput(e.target.value)}
+                    placeholder="City or district (e.g. Nashik)"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={updatingPlace}
+                    className="px-3 py-1.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold shrink-0"
+                  >
+                    {updatingPlace ? '...' : 'Set'}
+                  </button>
+                </form>
+              )}
               <div className="grid grid-cols-3 gap-2 pt-3 border-t border-emerald-900/10 dark:border-emerald-200/10 text-xs">
                 <div>
                   <div className="text-emerald-950/55 dark:text-emerald-100/55">Humidity</div>
