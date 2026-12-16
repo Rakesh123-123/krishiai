@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { AuthViews } from './components/AuthViews';
+import { BrandLogo } from './components/BrandLogo';
 import { CropModule } from './components/CropModule';
 import { DashboardHome } from './components/DashboardHome';
 import { DiseaseModule } from './components/DiseaseModule';
@@ -65,12 +66,10 @@ function KrishiAppShell() {
   if (!authReady) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f7faf7] dark:bg-[#071a10] text-[#0d2818] dark:text-[#f2faf5]">
-        <div className="w-12 h-12 rounded-2xl bg-[#14532d] text-white flex items-center justify-center">
-          <Sprout className="w-6 h-6" />
-        </div>
+        <BrandLogo size="lg" />
         <div className="flex items-center gap-2 text-sm font-medium">
           <Loader2 className="w-4 h-4 animate-spin text-[#16a34a]" />
-          Loading KrishiAI...
+          {t.loadingApp}
         </div>
       </div>
     );
@@ -127,9 +126,7 @@ function KrishiAppShell() {
             onClick={() => navigate('dashboard')}
             className="flex items-center gap-3 text-left w-full"
           >
-            <span className="w-10 h-10 rounded-xl bg-[#14532d] text-white flex items-center justify-center shrink-0">
-              <Sprout className="w-5 h-5" />
-            </span>
+            <BrandLogo size="md" />
             <div>
               <div className="text-lg font-bold tracking-tight leading-none">KrishiAI</div>
               <div className="text-[11px] text-[#15803d] dark:text-emerald-300 mt-0.5">
@@ -152,7 +149,7 @@ function KrishiAppShell() {
             </button>
 
             <div className="pt-3 pb-1 px-3.5 text-[11px] font-semibold text-emerald-950/50 dark:text-emerald-100/50">
-              Primary Modules
+              {t.primaryModules}
             </div>
             {bottomFiveNav.map((item) => {
               const Icon = item.icon;
@@ -174,7 +171,7 @@ function KrishiAppShell() {
             })}
 
             <div className="pt-3 pb-1 px-3.5 text-[11px] font-semibold text-emerald-950/50 dark:text-emerald-100/50">
-              Farm &amp; Tools
+              {t.farmAndTools}
             </div>
             {secondaryNav.map((item) => {
               const Icon = item.icon;
@@ -229,10 +226,10 @@ function KrishiAppShell() {
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold truncate">
-              {isGuest ? 'Guest Mode' : userProfile?.fullName || 'Farmer Profile'}
+              {isGuest ? t.guestMode : userProfile?.fullName || t.farmerProfileLabel}
             </div>
             <div className="text-[11px] opacity-65 truncate">
-              {isGuest ? 'Limited Access' : `${userProfile?.district || 'India'}`}
+              {isGuest ? t.limitedAccess : `${userProfile?.district || 'India'}`}
             </div>
           </div>
         </button>
@@ -252,12 +249,28 @@ function KrishiAppShell() {
             </button>
             <button
               onClick={() => navigate('dashboard')}
-              className="text-base font-bold tracking-tight whitespace-nowrap shrink-0 md:hidden"
+              className="flex items-center gap-2 text-base font-bold tracking-tight whitespace-nowrap shrink-0 md:hidden"
             >
-              KrishiAI
+              <BrandLogo size="xs" />
+              <span>KrishiAI</span>
             </button>
-            <span className="hidden md:inline text-sm font-semibold capitalize truncate">
-              {activePage.replace('-', ' ')}
+            <span className="hidden md:inline text-sm font-semibold truncate">
+              {{
+                dashboard: t.dashboard,
+                crops: t.crops,
+                disease: t.disease,
+                weather: t.weather,
+                fertilizer: t.fertilizer,
+                market: t.market,
+                'my-farm': t.myFarm,
+                profit: t.profitCalc,
+                schemes: t.schemes,
+                history: t.history,
+                notifications: t.notifications,
+                profile: t.profile,
+                settings: t.settings,
+                admin: t.admin,
+              }[activePage]}
             </span>
           </div>
 
@@ -325,7 +338,7 @@ function KrishiAppShell() {
           <div className="w-72 bg-white dark:bg-[#0b2416] h-full p-5 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-lg font-bold">KrishiAI Menu</span>
+                <span className="text-lg font-bold">{t.krishiAiMenu}</span>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close menu"

@@ -22,6 +22,7 @@ import {
 } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import { saveMarketFavorite } from '../lib/firestoreService';
+import { getLocaleCode, translateSeason } from '../lib/i18n';
 import { INDIAN_STATES_DISTRICTS } from '../lib/indianAgroData';
 
 interface MandiRecord {
@@ -64,9 +65,11 @@ export function MarketModule() {
     firebaseUser,
     isGuest,
     userProfile,
+    language,
     marketFavorites,
     refreshUserData,
     notify,
+    t,
   } = useApp();
 
   const [stateFilter, setStateFilter] = useState(userProfile?.state || 'All');
@@ -119,9 +122,9 @@ export function MarketModule() {
     <div className="space-y-8">
       <div>
         <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
-          AGMARKNET Mandi Integration &amp; Official Govt. MSP Reference
+          {t.marketSubheading}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold mt-1">Agricultural Market Prices</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.marketTitle}</h1>
       </div>
 
       {/* Filters */}
@@ -133,26 +136,26 @@ export function MarketModule() {
         className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
       >
         <div>
-          <label className="block text-xs font-medium mb-1">Crop / Commodity</label>
+          <label className="block text-xs font-medium mb-1">{t.cropCommodity}</label>
           <select
             value={commodityFilter}
             onChange={(e) => setCommodityFilter(e.target.value)}
             className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
           >
             {commodities.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>{c === 'All' ? t.allLabel : c}</option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">State</label>
+          <label className="block text-xs font-medium mb-1">{t.state}</label>
           <select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value)}
             className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
           >
-            <option value="All">All States</option>
+            <option value="All">{t.allStates}</option>
             {Object.keys(INDIAN_STATES_DISTRICTS).map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
@@ -160,12 +163,12 @@ export function MarketModule() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">District / Nearby Market</label>
+          <label className="block text-xs font-medium mb-1">{t.districtNearby}</label>
           <input
             type="text"
             value={districtFilter}
             onChange={(e) => setDistrictFilter(e.target.value)}
-            placeholder="e.g. Hooghly, Nashik"
+            placeholder={t.districtPlaceholder}
             className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
           />
         </div>
@@ -176,7 +179,7 @@ export function MarketModule() {
           className="min-h-[40px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold transition-colors"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-          Fetch Prices
+          {t.fetchPrices}
         </button>
       </form>
 
@@ -184,13 +187,10 @@ export function MarketModule() {
         <div className="rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 p-6 space-y-2">
           <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200">
             <Info className="w-5 h-5 shrink-0" />
-            Live AGMARKNET Mandi API Not Configured
+            {t.liveApiNotConfigured}
           </div>
           <p className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
             {data.setupInstructions}
-          </p>
-          <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
-            KrishiAI does not fabricate live Mandi prices when the external API key is absent. Below is the verified Government of India MSP Reference Schedule (non-live static policy rates) for planning.
           </p>
         </div>
       )}
@@ -200,7 +200,7 @@ export function MarketModule() {
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200 text-sm">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              Live AGMARKNET Feed Temporarily Unavailable
+              {t.liveFeedUnavailable}
             </div>
             <p className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
               {data.apiError}
@@ -213,7 +213,7 @@ export function MarketModule() {
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-900/10 hover:bg-amber-900/20 dark:bg-amber-200/15 dark:hover:bg-amber-200/25 text-amber-950 dark:text-amber-100 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Retry Live Feed
+            {t.retryLiveFeed}
           </button>
         </div>
       )}
@@ -224,10 +224,10 @@ export function MarketModule() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold flex items-center gap-2">
               <Store className="w-5 h-5 text-[#16a34a]" />
-              Live Mandi Prices ({data.sourceLabel})
+              {t.liveMandiPrices} ({data.sourceLabel})
             </h2>
             <span className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
-              Last updated: {new Date(data.lastCheckedAt).toLocaleString('en-IN')}
+              {t.lastUpdated}: {new Date(data.lastCheckedAt).toLocaleString(getLocaleCode(language))}
             </span>
           </div>
 
@@ -247,7 +247,7 @@ export function MarketModule() {
           {data.searchSources && data.searchSources.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs font-semibold text-emerald-950/65 dark:text-emerald-100/65">
-                Sources:
+                {t.sourcesLabel}:
               </span>
               {data.searchSources.map((src) => (
                 <a
@@ -267,7 +267,7 @@ export function MarketModule() {
           {data.records.length === 0 ? (
             !data.searchSummary && (
               <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70">
-                No live records matched your current filter. Try clearing the district or selecting All States.
+                {t.noLiveMandiMatch}
               </p>
             )
           ) : (
@@ -275,13 +275,13 @@ export function MarketModule() {
               <table className="w-full text-xs sm:text-sm text-left">
                 <thead>
                   <tr className="border-b border-emerald-900/10 dark:border-emerald-200/10 text-xs text-emerald-950/60 dark:text-emerald-100/60">
-                    <th className="py-2.5 pr-4">Commodity</th>
-                    <th className="py-2.5 pr-4">Market &amp; District</th>
-                    <th className="py-2.5 pr-4 text-right">Min (₹/Qtl)</th>
-                    <th className="py-2.5 pr-4 text-right">Max (₹/Qtl)</th>
-                    <th className="py-2.5 pr-4 text-right">Modal (₹/Qtl)</th>
-                    <th className="py-2.5 pr-4">Arrival</th>
-                    <th className="py-2.5 text-right">Save</th>
+                    <th className="py-2.5 pr-4">{t.commodityLabel}</th>
+                    <th className="py-2.5 pr-4">{t.marketDistrictLabel}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.minPrice}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.maxPrice}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.modalPrice}</th>
+                    <th className="py-2.5 pr-4">{t.arrivalLabel}</th>
+                    <th className="py-2.5 text-right">{t.save}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
@@ -306,7 +306,7 @@ export function MarketModule() {
                         <button
                           onClick={() => handleSaveFavorite('market', `${r.market} — ${r.commodity}`, r.modalPrice)}
                           className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-[#163d28]"
-                          title="Save market"
+                          title={t.save}
                         >
                           <BookmarkPlus className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
                         </button>
@@ -328,10 +328,10 @@ export function MarketModule() {
               <div>
                 <h2 className="text-lg font-bold flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-[#16a34a]" />
-                  Govt. MSP Reference Schedule (Non-Live Policy Benchmark)
+                  {t.mspScheduleTitle}
                 </h2>
                 <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                  Source: CACP / Government of India Minimum Support Price (INR per Quintal / 100 kg)
+                  {t.mspScheduleSub}
                 </p>
               </div>
             </div>
@@ -343,8 +343,8 @@ export function MarketModule() {
                   <XAxis dataKey="crop" tick={{ fontSize: 10 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="previousMspInrPerQtl" name="Previous MSP (₹/Qtl)" fill="#94a3b8" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="mspInrPerQtl" name="2025-26 MSP (₹/Qtl)" fill="#16a34a" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="previousMspInrPerQtl" name={t.prevMsp} fill="#94a3b8" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="mspInrPerQtl" name={t.currMsp} fill="#16a34a" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -353,18 +353,18 @@ export function MarketModule() {
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-emerald-900/10 dark:border-emerald-200/10 text-emerald-950/60 dark:text-emerald-100/60">
-                    <th className="py-2 pr-3">Crop</th>
-                    <th className="py-2 pr-3">Season</th>
-                    <th className="py-2 pr-3 text-right">Prev MSP</th>
-                    <th className="py-2 pr-3 text-right">Current MSP</th>
-                    <th className="py-2 text-right">Track</th>
+                    <th className="py-2 pr-3">{t.cropLabel}</th>
+                    <th className="py-2 pr-3">{t.season}</th>
+                    <th className="py-2 pr-3 text-right">{t.prevMsp}</th>
+                    <th className="py-2 pr-3 text-right">{t.currMsp}</th>
+                    <th className="py-2 text-right">{t.trackLabel}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
                   {data.mspBenchmarks.map((m) => (
                     <tr key={m.crop}>
                       <td className="py-2.5 pr-3 font-semibold">{m.crop}</td>
-                      <td className="py-2.5 pr-3">{m.season}</td>
+                      <td className="py-2.5 pr-3">{translateSeason(m.season, language)}</td>
                       <td className="py-2.5 pr-3 text-right tabular-nums">₹{m.previousMspInrPerQtl}</td>
                       <td className="py-2.5 pr-3 text-right tabular-nums font-bold text-[#15803d] dark:text-emerald-300">
                         ₹{m.mspInrPerQtl}
@@ -374,7 +374,7 @@ export function MarketModule() {
                           onClick={() => handleSaveFavorite('crop', m.crop, m.mspInrPerQtl)}
                           className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
                         >
-                          Save
+                          {t.save}
                         </button>
                       </td>
                     </tr>
@@ -385,14 +385,14 @@ export function MarketModule() {
           </div>
 
           <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
-            <h3 className="text-lg font-bold">Saved Favourite Crops &amp; Mandis</h3>
+            <h3 className="text-lg font-bold">{t.savedFavMandis}</h3>
             {isGuest ? (
               <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                Sign in to save favourite crops, local mandis, and target price alerts.
+                {t.guestFavPrompt}
               </p>
             ) : marketFavorites.length === 0 ? (
               <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                Click Save next to any crop or live mandi row to track it here.
+                {t.emptyFavPrompt}
               </p>
             ) : (
               <div className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">

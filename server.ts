@@ -10,6 +10,7 @@ import {
   chatWithKrishiBot,
   GeminiConfigError,
   GeminiRateLimitError,
+  GeminiUnavailableError,
   generateCropAgronomyInsights,
   generateFertilizerAiGuidance,
   isRateLimitError,
@@ -23,7 +24,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '12mb' }));
+app.use(express.json({ limit: '16mb' }));
 
 // Health & capabilities status
 app.get('/api/health', (_req, res) => {
@@ -166,6 +167,10 @@ app.post('/api/disease/analyze', async (req, res) => {
     }
     if (err instanceof GeminiConfigError) {
       console.warn(`Disease analysis configuration issue: ${message}`);
+      return res.status(503).json({ error: message, code: err.code });
+    }
+    if (err instanceof GeminiUnavailableError) {
+      console.warn(`Disease analysis unavailable: ${message}`);
       return res.status(503).json({ error: message, code: err.code });
     }
     console.error(`Disease analysis error: ${message}`);
@@ -387,6 +392,10 @@ app.post('/api/krishibot/chat', async (req, res) => {
     }
     if (err instanceof GeminiConfigError) {
       console.warn(`KrishiBot configuration issue: ${message}`);
+      return res.status(503).json({ error: message, code: err.code });
+    }
+    if (err instanceof GeminiUnavailableError) {
+      console.warn(`KrishiBot unavailable: ${message}`);
       return res.status(503).json({ error: message, code: err.code });
     }
     console.error(`KrishiBot error: ${message}`);

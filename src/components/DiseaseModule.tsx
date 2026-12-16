@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { logAiUsage, saveDiseaseScan } from '../lib/firestoreService';
+import { getLocaleCode } from '../lib/i18n';
 import { downloadTextReport } from '../lib/reportDownload';
 
 interface DiseaseApiResult {
@@ -170,7 +171,13 @@ export function DiseaseModule() {
           language,
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Partial<DiseaseApiResult> & { error?: string } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
       if (!res.ok) throw new Error(data.error || 'Disease analysis failed.');
       setAnalysis(data as DiseaseApiResult);
 
@@ -244,9 +251,9 @@ export function DiseaseModule() {
     <div className="space-y-8">
       <div>
         <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
-          Multimodal Plant Pathology · Camera &amp; Gallery Screening
+          {t.diseaseSubheading}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold mt-1">AI Crop Disease Detection</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.diseaseTitle}</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -256,7 +263,7 @@ export function DiseaseModule() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/jpeg,image/jpg,image/png"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
               onChange={handleFileChange}
               className="hidden"
             />
@@ -266,7 +273,7 @@ export function DiseaseModule() {
               className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
             >
               <Upload className="w-4 h-4" />
-              Upload Photo
+              {t.uploadPhoto}
             </button>
             <button
               type="button"
@@ -274,7 +281,7 @@ export function DiseaseModule() {
               className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/20 text-xs sm:text-sm font-semibold hover:bg-emerald-100 dark:hover:bg-[#1b4b32] transition-colors whitespace-nowrap"
             >
               <Camera className="w-4 h-4" />
-              Take Photo
+              {t.takePhoto}
             </button>
           </div>
 
@@ -303,14 +310,14 @@ export function DiseaseModule() {
                   onClick={capturePhoto}
                   className="flex-1 min-h-[44px] rounded-xl bg-[#16a34a] text-white text-sm font-semibold"
                 >
-                  Capture Leaf
+                  {t.captureLeaf}
                 </button>
                 <button
                   type="button"
                   onClick={stopCamera}
                   className="px-4 min-h-[44px] rounded-xl border border-emerald-900/20 dark:border-emerald-200/20 text-sm font-medium"
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
               </div>
             </div>
@@ -330,7 +337,7 @@ export function DiseaseModule() {
                   onClick={acceptCaptured}
                   className="flex-1 min-h-[44px] rounded-xl bg-[#14532d] text-white text-sm font-semibold"
                 >
-                  Accept Image
+                  {t.acceptImage}
                 </button>
                 <button
                   type="button"
@@ -338,7 +345,7 @@ export function DiseaseModule() {
                   className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl border border-emerald-900/20 dark:border-emerald-200/20 text-sm font-medium"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Retake
+                  {t.retake}
                 </button>
               </div>
             </div>
@@ -374,10 +381,10 @@ export function DiseaseModule() {
                   <div>
                     <div className="text-sm font-semibold flex items-center justify-center gap-1.5">
                       <ImagePlus className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                      Upload or Capture a Leaf Photo
+                      {t.uploadCaptureTitle}
                     </div>
                     <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65 mt-1">
-                      Take a close-up daylight photo showing leaf spots, curling, or discoloration (JPG/PNG).
+                      {t.uploadCaptureDesc}
                     </p>
                   </div>
                 </div>
@@ -388,12 +395,12 @@ export function DiseaseModule() {
           <canvas ref={canvasRef} className="hidden" />
 
           <div>
-            <label className="block text-xs font-medium mb-1">Crop Name (Optional hint)</label>
+            <label className="block text-xs font-medium mb-1">{t.cropHintLabel}</label>
             <input
               type="text"
               value={cropHint}
               onChange={(e) => setCropHint(e.target.value)}
-              placeholder="e.g. Tomato, Rice, Potato, Wheat"
+              placeholder={t.cropHintPlaceholder}
               className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
           </div>
@@ -405,7 +412,7 @@ export function DiseaseModule() {
             className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors disabled:opacity-50"
           >
             {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Microscope className="w-4 h-4" />}
-            {analyzing ? 'Inspecting Leaf Pathology...' : t.analyzeDisease}
+            {analyzing ? t.inspectingLeaf : t.analyzeDisease}
           </button>
         </div>
 
@@ -417,10 +424,9 @@ export function DiseaseModule() {
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-sm flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold">Unclear or Unsupported Image</div>
+                    <div className="font-bold">{t.unclearImage}</div>
                     <p className="mt-1 text-xs leading-relaxed">
-                      {analysis.result.warningMessage ||
-                        'The uploaded photo does not clearly show a recognizable crop leaf. Please capture a sharp, well-lit close-up of the affected leaf.'}
+                      {analysis.result.warningMessage || t.unclearImageDesc}
                     </p>
                   </div>
                 </div>
@@ -429,8 +435,8 @@ export function DiseaseModule() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
-                    {analysis.result.cropType} · Severity: {analysis.result.severity} · Scanned{' '}
-                    {new Date(analysis.analyzedAt).toLocaleString('en-IN')}
+                    {analysis.result.cropType} · {t.severityLabel}: {analysis.result.severity} · {t.scannedLabel}{' '}
+                    {new Date(analysis.analyzedAt).toLocaleString(getLocaleCode(language))}
                   </div>
                   <h2 className="text-2xl font-bold mt-1 flex items-center gap-2">
                     {analysis.result.status === 'healthy' ? (
@@ -451,43 +457,43 @@ export function DiseaseModule() {
                     {analysis.result.confidence}%
                   </div>
                   <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
-                    Confidence · {analysis.result.status.toUpperCase()}
+                    {t.confidenceLabel} · {analysis.result.status.toUpperCase()}
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1.5">
-                  <div className="font-bold text-sm">Symptoms</div>
+                  <div className="font-bold text-sm">{t.symptomsLabel}</div>
                   <ul className="list-disc pl-4 space-y-1 text-emerald-950/80 dark:text-emerald-100/80">
-                    {(analysis.result.symptoms.length ? analysis.result.symptoms : ['No visible infection symptoms.']).map((s, i) => (
+                    {(analysis.result.symptoms.length ? analysis.result.symptoms : ['—']).map((s, i) => (
                       <li key={i}>{s}</li>
                     ))}
                   </ul>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1.5">
-                  <div className="font-bold text-sm">Possible Causes</div>
+                  <div className="font-bold text-sm">{t.possibleCauses}</div>
                   <ul className="list-disc pl-4 space-y-1 text-emerald-950/80 dark:text-emerald-100/80">
-                    {(analysis.result.causes.length ? analysis.result.causes : ['None identified.']).map((c, i) => (
+                    {(analysis.result.causes.length ? analysis.result.causes : ['—']).map((c, i) => (
                       <li key={i}>{c}</li>
                     ))}
                   </ul>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-[#163d28] space-y-1.5">
-                  <div className="font-bold text-sm text-[#14532d] dark:text-emerald-300">Organic Treatment</div>
+                  <div className="font-bold text-sm text-[#14532d] dark:text-emerald-300">{t.organicTreatment}</div>
                   <ul className="list-disc pl-4 space-y-1 text-emerald-950/85 dark:text-emerald-100/85">
-                    {(analysis.result.organicTreatments.length ? analysis.result.organicTreatments : ['Maintain balanced nutrition & neem spray prophylaxis.']).map((o, i) => (
+                    {(analysis.result.organicTreatments.length ? analysis.result.organicTreatments : ['—']).map((o, i) => (
                       <li key={i}>{o}</li>
                     ))}
                   </ul>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1.5">
-                  <div className="font-bold text-sm">Chemical Treatment Info</div>
+                  <div className="font-bold text-sm">{t.chemicalTreatment}</div>
                   <ul className="list-disc pl-4 space-y-1 text-emerald-950/80 dark:text-emerald-100/80">
-                    {(analysis.result.chemicalTreatments.length ? analysis.result.chemicalTreatments : ['No chemical intervention needed.']).map((ch, i) => (
+                    {(analysis.result.chemicalTreatments.length ? analysis.result.chemicalTreatments : ['—']).map((ch, i) => (
                       <li key={i}>{ch}</li>
                     ))}
                   </ul>
@@ -496,10 +502,10 @@ export function DiseaseModule() {
 
               <div className="text-xs space-y-1.5 pt-2 border-t border-emerald-900/10 dark:border-emerald-200/10">
                 <div>
-                  <strong>Prevention:</strong> {analysis.result.prevention.join(' · ') || 'Crop rotation & clean field sanitation.'}
+                  <strong>{t.preventionLabel}:</strong> {analysis.result.prevention.join(' · ') || '—'}
                 </div>
                 <div>
-                  <strong>Crop Care Instructions:</strong> {analysis.result.careInstructions}
+                  <strong>{t.careInstructions}:</strong> {analysis.result.careInstructions}
                 </div>
                 <p className="text-emerald-950/60 dark:text-emerald-100/60 pt-1">
                   {analysis.disclaimer}
@@ -519,7 +525,7 @@ export function DiseaseModule() {
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
                 >
                   <Share2 className="w-4 h-4" />
-                  Share Report
+                  {t.shareReport}
                 </button>
               </div>
             </div>
@@ -530,20 +536,20 @@ export function DiseaseModule() {
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold flex items-center gap-2">
                 <History className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                Previous Scan History
+                {t.prevScanHistory}
               </h3>
               <span className="text-xs text-emerald-950/60 dark:text-emerald-100/60 tabular-nums">
-                {diseaseHistory.length} scans
+                {diseaseHistory.length} {t.scansCountLabel}
               </span>
             </div>
 
             {isGuest ? (
               <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                Sign in to save your leaf scan history and download past reports anytime.
+                {t.guestScanHistory}
               </p>
             ) : diseaseHistory.length === 0 ? (
               <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                No previous disease scans recorded yet.
+                {t.noScanHistory}
               </p>
             ) : (
               <div className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
@@ -552,7 +558,7 @@ export function DiseaseModule() {
                     <div>
                       <div className="text-sm font-semibold">{scan.diseaseName}</div>
                       <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                        {scan.cropType} · {scan.status.toUpperCase()} · {scan.confidence}% confidence
+                        {scan.cropType} · {scan.status.toUpperCase()} · {scan.confidence}% {t.confidenceLabel}
                       </div>
                     </div>
                     <button
@@ -581,7 +587,7 @@ export function DiseaseModule() {
                       }
                       className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline whitespace-nowrap"
                     >
-                      Open Report
+                      {t.openReport}
                     </button>
                   </div>
                 ))}

@@ -16,6 +16,7 @@ import {
   toggleCropRecFavorite,
   type CropRecItem,
 } from '../lib/firestoreService';
+import { translateSeason, translateSoil } from '../lib/i18n';
 import { INDIAN_STATES_DISTRICTS, SEASONS, SOIL_TYPES } from '../lib/indianAgroData';
 import { downloadTextReport } from '../lib/reportDownload';
 
@@ -249,9 +250,9 @@ export function CropModule() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
-            Gaussian Naive Bayes ML Model · Season &amp; Soil Scoring
+            {t.cropSubheading}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1">AI Crop Recommendation</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.cropTitle}</h1>
         </div>
         <button
           type="button"
@@ -259,7 +260,7 @@ export function CropModule() {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold hover:bg-emerald-50 dark:hover:bg-[#163d28] transition-colors whitespace-nowrap shrink-0"
         >
           <CloudSun className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-          Sync Live Weather
+          {t.syncLiveWeather}
         </button>
       </div>
 
@@ -277,9 +278,9 @@ export function CropModule() {
               className="w-14 h-14 rounded-2xl object-cover shrink-0"
             />
             <div>
-              <h2 className="text-base font-bold">Soil &amp; Climate Inputs</h2>
+              <h2 className="text-base font-bold">{t.soilClimateInputs}</h2>
               <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                Enter values from your Soil Health Card or field estimate.
+                {t.soilHealthHint}
               </p>
             </div>
           </div>
@@ -292,26 +293,26 @@ export function CropModule() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Soil Type</label>
+              <label className="block text-xs font-medium mb-1">{t.soilType}</label>
               <select
                 value={soilType}
                 onChange={(e) => setSoilType(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {SOIL_TYPES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{translateSoil(s, language)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Season</label>
+              <label className="block text-xs font-medium mb-1">{t.season}</label>
               <select
                 value={season}
                 onChange={(e) => setSeason(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {SEASONS.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{translateSeason(s, language)}</option>
                 ))}
               </select>
             </div>
@@ -319,7 +320,7 @@ export function CropModule() {
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Nitrogen (N)</label>
+              <label className="block text-xs font-medium mb-1">{t.nitrogenN}</label>
               <input
                 type="number"
                 min="0"
@@ -330,7 +331,7 @@ export function CropModule() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Phosphorus (P)</label>
+              <label className="block text-xs font-medium mb-1">{t.phosphorusP}</label>
               <input
                 type="number"
                 min="0"
@@ -341,7 +342,7 @@ export function CropModule() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Potassium (K)</label>
+              <label className="block text-xs font-medium mb-1">{t.potassiumK}</label>
               <input
                 type="number"
                 min="0"
@@ -355,7 +356,7 @@ export function CropModule() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Soil pH</label>
+              <label className="block text-xs font-medium mb-1">{t.soilPh}</label>
               <input
                 type="number"
                 step="0.1"
@@ -367,7 +368,7 @@ export function CropModule() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Temp (°C)</label>
+              <label className="block text-xs font-medium mb-1">{t.tempC}</label>
               <input
                 type="number"
                 step="0.5"
@@ -377,7 +378,7 @@ export function CropModule() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Humidity (%)</label>
+              <label className="block text-xs font-medium mb-1">{t.humidityPct}</label>
               <input
                 type="number"
                 min="0"
@@ -388,7 +389,7 @@ export function CropModule() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Rainfall (mm)</label>
+              <label className="block text-xs font-medium mb-1">{t.rainfallMm}</label>
               <input
                 type="number"
                 min="0"
@@ -402,7 +403,7 @@ export function CropModule() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">State</label>
+              <label className="block text-xs font-medium mb-1">{t.state}</label>
               <select
                 value={stateName}
                 onChange={(e) => {
@@ -418,7 +419,7 @@ export function CropModule() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">District</label>
+              <label className="block text-xs font-medium mb-1">{t.district}</label>
               <select
                 value={districtName}
                 onChange={(e) => setDistrictName(e.target.value)}
@@ -430,7 +431,7 @@ export function CropModule() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Area (Acres)</label>
+              <label className="block text-xs font-medium mb-1">{t.areaAcres}</label>
               <input
                 type="number"
                 step="0.25"
@@ -448,7 +449,7 @@ export function CropModule() {
             className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sprout className="w-4 h-4" />}
-            {loading ? 'Running ML Suitability Model...' : t.analyzeCrop}
+            {loading ? t.runningMl : t.analyzeCrop}
           </button>
         </form>
 
@@ -457,18 +458,18 @@ export function CropModule() {
           {!result && (
             <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-8 text-center space-y-3">
               <Sprout className="w-10 h-10 text-[#15803d] dark:text-emerald-300 mx-auto" />
-              <h3 className="text-lg font-bold">Ready for Soil &amp; Climate Analysis</h3>
+              <h3 className="text-lg font-bold">{t.readyAnalysisTitle}</h3>
               <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70 max-w-md mx-auto">
-                Submit your NPK levels, pH, seasonal rainfall, and location to receive top ML-scored crops with yield, expense, and profit estimates.
+                {t.readyAnalysisDesc}
               </p>
               {savedFavorites.length > 0 && (
                 <div className="pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10 text-left">
-                  <div className="text-xs font-semibold mb-2">Saved Favourite Recommendations</div>
+                  <div className="text-xs font-semibold mb-2">{t.savedFavRecs}</div>
                   <div className="space-y-2">
                     {savedFavorites.slice(0, 3).map((f) => (
                       <div key={f.id} className="text-xs flex items-center justify-between p-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10]">
-                        <span className="font-medium">{f.topCrop} ({f.season})</span>
-                        <span className="tabular-nums text-[#15803d] dark:text-emerald-300">{f.suitabilityScore}% match</span>
+                        <span className="font-medium">{f.topCrop} ({translateSeason(f.season, language)})</span>
+                        <span className="tabular-nums text-[#15803d] dark:text-emerald-300">{f.suitabilityScore}% {t.matchLabel}</span>
                       </div>
                     ))}
                   </div>
@@ -483,9 +484,9 @@ export function CropModule() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="text-xs text-[#15803d] dark:text-emerald-300 font-medium">
-                      {result.modelType} {result.aiEnhanced ? '· Gemini Agronomy Enriched' : ''}
+                      {result.modelType} {result.aiEnhanced ? `· ${t.geminiEnriched}` : ''}
                     </div>
-                    <h2 className="text-xl font-bold mt-0.5">Top Recommended Crops</h2>
+                    <h2 className="text-xl font-bold mt-0.5">{t.topRecommendedCrops}</h2>
                   </div>
                   <div className="flex items-center gap-2">
                     {savedRecId && (
@@ -498,7 +499,7 @@ export function CropModule() {
                         }`}
                       >
                         <Heart className={`w-3.5 h-3.5 ${isSavedFav ? 'fill-current' : ''}`} />
-                        {isSavedFav ? 'Saved' : 'Save Favourite'}
+                        {isSavedFav ? t.savedLabel : t.saveFavorite}
                       </button>
                     )}
                     <button
@@ -516,9 +517,7 @@ export function CropModule() {
                 {result.aiNotice && (
                   <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      ML suitability rankings are shown above. Localized AI agronomy enrichment is temporarily unavailable: {result.aiNotice}
-                    </span>
+                    <span>{result.aiNotice}</span>
                   </div>
                 )}
               </div>
@@ -526,6 +525,12 @@ export function CropModule() {
               <div className="space-y-4">
                 {result.recommendations.map((rec, idx) => {
                   const isCompared = compareSelection.includes(rec.cropName);
+                  const displayCropName =
+                    language === 'hi' && rec.hindiName
+                      ? rec.hindiName
+                      : language === 'bn' && rec.bengaliName
+                      ? rec.bengaliName
+                      : rec.cropName;
                   return (
                     <div
                       key={rec.cropName}
@@ -534,12 +539,14 @@ export function CropModule() {
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
                           <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
-                            Rank #{idx + 1} · Soil Compatibility: {rec.soilCompatibility} · {rec.seasonMatch ? 'In-Season' : 'Off-Season'}
+                            {t.rankLabel} #{idx + 1} · {t.soilCompatibility}: {rec.soilCompatibility} · {rec.seasonMatch ? t.inSeason : t.offSeason}
                           </div>
                           <h3 className="text-xl font-bold mt-0.5">
-                            {rec.cropName}{' '}
+                            {displayCropName}{' '}
                             <span className="text-sm font-normal text-emerald-950/65 dark:text-emerald-100/65">
-                              ({rec.hindiName} / {rec.bengaliName})
+                              {language === 'en'
+                                ? `(${rec.hindiName} / ${rec.bengaliName})`
+                                : `(${rec.cropName})`}
                             </span>
                           </h3>
                         </div>
@@ -550,7 +557,7 @@ export function CropModule() {
                               {rec.suitabilityScore}%
                             </div>
                             <div className="text-[11px] text-emerald-950/60 dark:text-emerald-100/60">
-                              Suitability
+                              {t.suitabilityLabel}
                             </div>
                           </div>
                           <button
@@ -562,7 +569,7 @@ export function CropModule() {
                             }`}
                           >
                             <Scale className="w-3.5 h-3.5" />
-                            {isCompared ? 'Selected' : 'Compare'}
+                            {isCompared ? t.selectedLabel : t.compareLabel}
                           </button>
                         </div>
                       </div>
@@ -570,36 +577,36 @@ export function CropModule() {
                       <div className="text-xs text-emerald-950/75 dark:text-emerald-100/75 flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
                         <span>
-                          <strong>Why Recommended:</strong> {rec.mlReason}
+                          <strong>{t.whyRecommended}:</strong> {rec.mlReason}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t border-emerald-900/10 dark:border-emerald-200/10">
                         <div>
-                          <div className="text-emerald-950/60 dark:text-emerald-100/60">Duration</div>
+                          <div className="text-emerald-950/60 dark:text-emerald-100/60">{t.durationLabel}</div>
                           <div className="font-semibold mt-0.5">{rec.durationDays}</div>
                         </div>
                         <div>
-                          <div className="text-emerald-950/60 dark:text-emerald-100/60">Sowing Window</div>
+                          <div className="text-emerald-950/60 dark:text-emerald-100/60">{t.sowingWindow}</div>
                           <div className="font-semibold mt-0.5">{rec.sowingPeriod}</div>
                         </div>
                         <div>
-                          <div className="text-emerald-950/60 dark:text-emerald-100/60">Est. Yield</div>
+                          <div className="text-emerald-950/60 dark:text-emerald-100/60">{t.estYield}</div>
                           <div className="font-semibold tabular-nums mt-0.5">{rec.expectedYieldRange}</div>
                         </div>
                         <div>
-                          <div className="text-emerald-950/60 dark:text-emerald-100/60">Est. Expenses</div>
+                          <div className="text-emerald-950/60 dark:text-emerald-100/60">{t.estExpenses}</div>
                           <div className="font-semibold tabular-nums mt-0.5">{rec.estimatedExpensesInr}</div>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#f7faf7] dark:bg-[#071a10] rounded-2xl p-4">
                         <div>
-                          <div className="font-semibold mb-1">Irrigation &amp; Care</div>
+                          <div className="font-semibold mb-1">{t.irrigationCare}</div>
                           <p className="text-emerald-950/75 dark:text-emerald-100/75">{rec.waterNeed}</p>
                         </div>
                         <div>
-                          <div className="font-semibold mb-1">Estimated Profit Range</div>
+                          <div className="font-semibold mb-1">{t.estProfitRange}</div>
                           <p className="text-[#15803d] dark:text-emerald-300 font-semibold tabular-nums">
                             {rec.estimatedProfitInr}
                           </p>
@@ -607,7 +614,7 @@ export function CropModule() {
                       </div>
 
                       <p className="text-xs text-emerald-950/80 dark:text-emerald-100/80 leading-relaxed">
-                        <strong>Growing Guide:</strong> {rec.growingGuide}
+                        <strong>{t.growingGuide}:</strong> {rec.growingGuide}
                       </p>
                     </div>
                   );
@@ -616,12 +623,12 @@ export function CropModule() {
 
               {comparedCrops.length === 2 && (
                 <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/20 p-6 space-y-4">
-                  <h3 className="text-lg font-bold">Side-by-Side Crop Comparison</h3>
+                  <h3 className="text-lg font-bold">{t.sideBySideCompare}</h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
                         <tr className="border-b border-emerald-900/10 dark:border-emerald-200/10">
-                          <th className="py-2 pr-4 font-semibold">Metric</th>
+                          <th className="py-2 pr-4 font-semibold">{t.metricLabel}</th>
                           <th className="py-2 pr-4 font-bold text-[#15803d] dark:text-emerald-300">
                             {comparedCrops[0].cropName}
                           </th>
@@ -632,22 +639,22 @@ export function CropModule() {
                       </thead>
                       <tbody className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
                         <tr>
-                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">Suitability</td>
+                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">{t.suitabilityLabel}</td>
                           <td className="py-2.5 pr-4 font-semibold tabular-nums">{comparedCrops[0].suitabilityScore}%</td>
                           <td className="py-2.5 font-semibold tabular-nums">{comparedCrops[1].suitabilityScore}%</td>
                         </tr>
                         <tr>
-                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">Duration</td>
+                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">{t.durationLabel}</td>
                           <td className="py-2.5 pr-4">{comparedCrops[0].durationDays}</td>
                           <td className="py-2.5">{comparedCrops[1].durationDays}</td>
                         </tr>
                         <tr>
-                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">Est. Yield</td>
+                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">{t.estYield}</td>
                           <td className="py-2.5 pr-4 tabular-nums">{comparedCrops[0].expectedYieldRange}</td>
                           <td className="py-2.5 tabular-nums">{comparedCrops[1].expectedYieldRange}</td>
                         </tr>
                         <tr>
-                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">Est. Profit</td>
+                          <td className="py-2.5 pr-4 text-emerald-950/65 dark:text-emerald-100/65">{t.estProfitRange}</td>
                           <td className="py-2.5 pr-4 tabular-nums">{comparedCrops[0].estimatedProfitInr}</td>
                           <td className="py-2.5 tabular-nums">{comparedCrops[1].estimatedProfitInr}</td>
                         </tr>

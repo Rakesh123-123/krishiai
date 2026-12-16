@@ -74,7 +74,7 @@ export async function fetchLiveWeather(params: {
 
   if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
     const searchQuery = (params.query || 'New Delhi').trim();
-    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchQuery)}&count=3&language=en&format=json`;
+    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchQuery)}&count=5&language=en&format=json`;
     const geoRes = await fetch(geoUrl);
     if (!geoRes.ok) {
       throw new Error(`Geocoding service returned HTTP ${geoRes.status}`);
@@ -82,16 +82,68 @@ export async function fetchLiveWeather(params: {
     const geoJson = (await geoRes.json()) as {
       results?: Array<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }>;
     };
-    const best =
-      geoJson.results?.find((r) => r.country?.toLowerCase() === 'india') ||
-      geoJson.results?.[0];
+    const indianMatch = geoJson.results?.find((r) => r.country?.toLowerCase() === 'india');
+    const best = indianMatch || geoJson.results?.[0];
 
-    if (!best) {
-      throw new Error(`Could not find location "${searchQuery}". Try a district or city name.`);
+    if (best) {
+      lat = best.latitude;
+      lon = best.longitude;
+      locationName = [best.name, best.admin1, best.country].filter(Boolean).join(', ');
+    } else {
+      // Fallback to Nominatim for Indian towns, blocks, villages, and alternate spellings
+      let resolvedFromNom = false;
+      for (const extraParams of ['&countrycodes=in', '']) {
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+            searchQuery
+          )}${extraParams}&format=json&limit=3&addressdetails=1`;
+          const nomRes = await fetch(nomUrl, {
+            headers: { 'User-Agent': 'KrishiAI/1.0' },
+            signal: AbortSignal.timeout(4500),
+          });
+          if (nomRes.ok) {
+            const nomHits = (await nomRes.json()) as Array<{
+              lat: string;
+              lon: string;
+              name?: string;
+              display_name?: string;
+              address?: {
+                city?: string;
+                town?: string;
+                village?: string;
+                state_district?: string;
+                county?: string;
+                state?: string;
+                country?: string;
+              };
+            }>;
+            const hit = nomHits?.[0];
+            if (hit) {
+              lat = Number(hit.lat);
+              lon = Number(hit.lon);
+              const addr = hit.address;
+              const place =
+                addr?.city ||
+                addr?.town ||
+                addr?.village ||
+                hit.name ||
+                addr?.state_district ||
+                addr?.county ||
+                searchQuery;
+              const formatted = [place, addr?.state, addr?.country].filter(Boolean).join(', ');
+              locationName = formatted || hit.display_name || searchQuery;
+              resolvedFromNom = !Number.isNaN(lat) && !Number.isNaN(lon);
+              if (resolvedFromNom) break;
+            }
+          }
+        } catch {
+          // Ignore timeout and try next fallback
+        }
+      }
+      if (!resolvedFromNom || typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
+        throw new Error(`Could not find location "${searchQuery}". Try a district or city name.`);
+      }
     }
-    lat = best.latitude;
-    lon = best.longitude;
-    locationName = [best.name, best.admin1, best.country].filter(Boolean).join(', ');
   } else {
     locationName = params.query || `${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E`;
     if (!params.query) {

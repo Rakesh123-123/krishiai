@@ -23,6 +23,7 @@ import {
 } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import { updateUserProfile } from '../lib/firestoreService';
+import { getLocaleCode, translateSprayStatus, translateWeatherCondition } from '../lib/i18n';
 
 interface FullWeatherReport {
   locationName: string;
@@ -76,7 +77,7 @@ interface FullWeatherReport {
 }
 
 export function WeatherModule() {
-  const { userProfile, firebaseUser, weatherSnapshot, setWeatherSnapshot, notify, refreshUserData } = useApp();
+  const { userProfile, firebaseUser, weatherSnapshot, setWeatherSnapshot, language, notify, refreshUserData, t } = useApp();
   const [searchText, setSearchText] = useState(
     weatherSnapshot?.query ||
       weatherSnapshot?.locationName?.split(',')[0]?.trim() ||
@@ -88,7 +89,7 @@ export function WeatherModule() {
   const [errorMsg, setErrorMsg] = useState('');
   const [report, setReport] = useState<FullWeatherReport | null>(null);
 
-  const loadWeather = async (params: { q?: string; lat?: number; lon?: number }) => {
+  const loadWeather = async (params: { q?: string; lat?: number; lon?: number }, persist = true) => {
     setLoading(true);
     setErrorMsg('');
     try {
@@ -100,19 +101,22 @@ export function WeatherModule() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Weather request failed.');
       setReport(data as FullWeatherReport);
-      setWeatherSnapshot({
-        locationName: data.locationName,
-        query: params.q?.trim(),
-        latitude: data.latitude,
-        longitude: data.longitude,
-        temperature: data.current.temperature,
-        feelsLike: data.current.feelsLike,
-        humidity: data.current.humidity,
-        windSpeed: data.current.windSpeed,
-        condition: data.current.condition,
-        rainProbabilityMax: data.today.rainProbabilityMax,
-        fieldSummary: data.farmingAdvice.fieldSummary,
-      });
+      setWeatherSnapshot(
+        {
+          locationName: data.locationName,
+          query: params.q?.trim(),
+          latitude: data.latitude,
+          longitude: data.longitude,
+          temperature: data.current.temperature,
+          feelsLike: data.current.feelsLike,
+          humidity: data.current.humidity,
+          windSpeed: data.current.windSpeed,
+          condition: data.current.condition,
+          rainProbabilityMax: data.today.rainProbabilityMax,
+          fieldSummary: data.farmingAdvice.fieldSummary,
+        },
+        persist
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to fetch weather.');
     } finally {
@@ -126,12 +130,20 @@ export function WeatherModule() {
       weatherSnapshot?.latitude !== undefined &&
       weatherSnapshot?.longitude !== undefined
     ) {
-      loadWeather({ lat: weatherSnapshot.latitude, lon: weatherSnapshot.longitude });
+      loadWeather({ lat: weatherSnapshot.latitude, lon: weatherSnapshot.longitude }, false);
     } else {
-      loadWeather({ q: searchText });
+      loadWeather({ q: searchText }, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const nextLabel =
+      weatherSnapshot?.query || weatherSnapshot?.locationName?.split(',')[0]?.trim();
+    if (nextLabel) {
+      setSearchText(nextLabel);
+    }
+  }, [weatherSnapshot?.query, weatherSnapshot?.locationName]);
 
   const handleUseGps = () => {
     if (!navigator.geolocation) {
@@ -141,7 +153,7 @@ export function WeatherModule() {
     setLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        loadWeather({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        loadWeather({ lat: pos.coords.latitude, lon: pos.coords.longitude }, true);
       },
       () => {
         setLoading(false);
@@ -166,15 +178,15 @@ export function WeatherModule() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
-            Live Open-Meteo Meteorological Feed · 7-Day Agronomy Forecast
+            {t.weatherSubheading}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1">Smart Weather Forecast</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.weatherTitle}</h1>
         </div>
 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (searchText.trim()) loadWeather({ q: searchText.trim() });
+            if (searchText.trim()) loadWeather({ q: searchText.trim() }, true);
           }}
           className="flex flex-wrap items-center gap-2"
         >
@@ -184,7 +196,7 @@ export function WeatherModule() {
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="District or city (e.g. Nashik)"
+              placeholder={t.searchCityPlaceholder}
               className="pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 text-sm w-56"
             />
           </div>
@@ -193,7 +205,7 @@ export function WeatherModule() {
             disabled={loading}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold transition-colors"
           >
-            Search
+            {t.search}
           </button>
           <button
             type="button"
@@ -201,7 +213,7 @@ export function WeatherModule() {
             className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
           >
             <Compass className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-            GPS
+            {t.gpsLabel}
           </button>
         </form>
       </div>
@@ -215,7 +227,7 @@ export function WeatherModule() {
       {loading && !report && (
         <div className="p-12 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 flex items-center justify-center gap-3 text-sm">
           <Loader2 className="w-5 h-5 animate-spin text-[#16a34a]" />
-          Fetching live meteorological data...
+          {t.fetchingWeather}
         </div>
       )}
 
@@ -260,10 +272,10 @@ export function WeatherModule() {
                 <div className="text-5xl font-bold tabular-nums">{report.current.temperature}°C</div>
                 <div className="text-sm">
                   <div className="font-semibold text-[#15803d] dark:text-emerald-300">
-                    {report.current.condition}
+                    {translateWeatherCondition(report.current.condition, language)}
                   </div>
                   <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65 tabular-nums">
-                    Feels like {report.current.feelsLike}°C · High {report.today.tempMax}° / Low {report.today.tempMin}°
+                    {t.feelsLike} {report.current.feelsLike}°C · {t.highLabel} {report.today.tempMax}° / {t.lowLabel} {report.today.tempMin}°
                   </div>
                 </div>
               </div>
@@ -271,25 +283,25 @@ export function WeatherModule() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10 text-xs">
                 <div>
                   <div className="flex items-center gap-1 text-emerald-950/60 dark:text-emerald-100/60">
-                    <Droplets className="w-3.5 h-3.5" /> Humidity
+                    <Droplets className="w-3.5 h-3.5" /> {t.humidity}
                   </div>
                   <div className="text-base font-bold tabular-nums mt-0.5">{report.current.humidity}%</div>
                 </div>
                 <div>
                   <div className="flex items-center gap-1 text-emerald-950/60 dark:text-emerald-100/60">
-                    <Wind className="w-3.5 h-3.5" /> Wind
+                    <Wind className="w-3.5 h-3.5" /> {t.wind}
                   </div>
                   <div className="text-base font-bold tabular-nums mt-0.5">{report.current.windSpeed} km/h</div>
                 </div>
                 <div>
                   <div className="flex items-center gap-1 text-emerald-950/60 dark:text-emerald-100/60">
-                    <CloudRain className="w-3.5 h-3.5" /> Rain Prob
+                    <CloudRain className="w-3.5 h-3.5" /> {t.rainProb}
                   </div>
                   <div className="text-base font-bold tabular-nums mt-0.5">{report.today.rainProbabilityMax}%</div>
                 </div>
                 <div>
                   <div className="flex items-center gap-1 text-emerald-950/60 dark:text-emerald-100/60">
-                    <Sunrise className="w-3.5 h-3.5" /> Sun
+                    <Sunrise className="w-3.5 h-3.5" /> {t.sunLabel}
                   </div>
                   <div className="text-xs font-semibold tabular-nums mt-1 flex items-center gap-1">
                     {report.today.sunrise} <Sunset className="w-3 h-3 ml-1" /> {report.today.sunset}
@@ -301,26 +313,26 @@ export function WeatherModule() {
             {/* Farming Advisory Card */}
             <div className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold">Farming Weather Advice</h3>
+                <h3 className="text-lg font-bold">{t.farmingWeatherAdvice}</h3>
                 <button
                   onClick={toggleWeatherAlerts}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
                 >
                   <Bell className="w-3.5 h-3.5" />
-                  Alerts: {userProfile?.weatherAlertsEnabled === false ? 'Off' : 'On'}
+                  {t.alertsLabel}: {userProfile?.weatherAlertsEnabled === false ? t.offLabel : t.onLabel}
                 </button>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1">
                 <div className="text-xs font-semibold text-[#15803d] dark:text-emerald-300">
-                  Best Irrigation Window
+                  {t.bestIrrigationWindow}
                 </div>
                 <p className="text-sm">{report.farmingAdvice.irrigationWindow}</p>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">Spraying Conditions</span>
+                  <span className="text-xs font-semibold">{t.sprayingConditions}</span>
                   <span
                     className={`text-xs font-bold ${
                       report.farmingAdvice.sprayingCondition === 'Suitable'
@@ -330,7 +342,7 @@ export function WeatherModule() {
                         : 'text-red-600'
                     }`}
                   >
-                    {report.farmingAdvice.sprayingCondition}
+                    {translateSprayStatus(report.farmingAdvice.sprayingCondition, language)}
                   </span>
                 </div>
                 <p className="text-sm text-emerald-950/80 dark:text-emerald-100/80">
@@ -347,9 +359,9 @@ export function WeatherModule() {
           {/* Hourly Forecast Chart */}
           <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold">24-Hour Temperature &amp; Rain Probability</h3>
+              <h3 className="text-lg font-bold">{t.hourlyChartTitle}</h3>
               <span className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
-                Updated {new Date(report.fetchedAt).toLocaleTimeString('en-IN')}
+                {t.updatedLabel} {new Date(report.fetchedAt).toLocaleTimeString(getLocaleCode(language))}
               </span>
             </div>
             <div className="h-64 w-full">
@@ -362,7 +374,7 @@ export function WeatherModule() {
                   <Area
                     type="monotone"
                     dataKey="temp"
-                    name="Temp (°C)"
+                    name={t.tempUnitChart}
                     stroke="#16a34a"
                     fill="#16a34a"
                     fillOpacity={0.18}
@@ -370,7 +382,7 @@ export function WeatherModule() {
                   <Area
                     type="monotone"
                     dataKey="rainProb"
-                    name="Rain Prob (%)"
+                    name={t.rainProbChart}
                     stroke="#0284c7"
                     fill="#0284c7"
                     fillOpacity={0.12}
@@ -382,24 +394,30 @@ export function WeatherModule() {
 
           {/* 7-Day Forecast Table */}
           <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
-            <h3 className="text-lg font-bold">7-Day Forecast</h3>
+            <h3 className="text-lg font-bold">{t.sevenDayForecastTitle}</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="border-b border-emerald-900/10 dark:border-emerald-200/10 text-xs text-emerald-950/60 dark:text-emerald-100/60">
-                    <th className="py-2.5 pr-4">Day</th>
-                    <th className="py-2.5 pr-4">Condition</th>
-                    <th className="py-2.5 pr-4 text-right">High / Low</th>
-                    <th className="py-2.5 pr-4 text-right">Rain Prob</th>
-                    <th className="py-2.5 pr-4 text-right">Rain (mm)</th>
-                    <th className="py-2.5 text-right">Max Wind</th>
+                    <th className="py-2.5 pr-4">{t.dayLabel}</th>
+                    <th className="py-2.5 pr-4">{t.conditionLabel}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.highLowLabel}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.rainProb}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.rainMmLabel}</th>
+                    <th className="py-2.5 text-right">{t.maxWindLabel}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
                   {report.daily.map((d) => (
                     <tr key={d.date}>
-                      <td className="py-3 pr-4 font-semibold">{d.dayLabel}</td>
-                      <td className="py-3 pr-4 text-xs">{d.condition}</td>
+                      <td className="py-3 pr-4 font-semibold">
+                        {new Date(`${d.date}T00:00:00`).toLocaleDateString(getLocaleCode(language), {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                      </td>
+                      <td className="py-3 pr-4 text-xs">{translateWeatherCondition(d.condition, language)}</td>
                       <td className="py-3 pr-4 text-right tabular-nums">
                         {d.tempMax}° / {d.tempMin}°C
                       </td>

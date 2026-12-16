@@ -59,7 +59,9 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
     setThemeMode,
     language,
     setLanguage,
+    t,
     refreshUserData,
+    refreshWeatherForLocation,
     logoutUser,
     exitGuestMode,
     notify,
@@ -120,6 +122,15 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
         displayName: fullName.trim(),
         photoURL: photoUrl.trim() || null,
       }).catch(() => {});
+      const locationChanged =
+        stateName !== (userProfile?.state || '') ||
+        districtName !== (userProfile?.district || '');
+      if (locationChanged && (districtName || stateName)) {
+        await refreshWeatherForLocation(
+          districtName ? `${districtName}, ${stateName}` : stateName,
+          true
+        );
+      }
       await refreshUserData();
       notify('success', 'Farmer profile updated.');
     } catch (err) {
@@ -203,28 +214,28 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
-            Account, Appearance, Language &amp; Help Centre
+            {t.profileSubheading}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1">Profile &amp; Settings</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.profileTitle}</h1>
         </div>
 
         <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-emerald-950/5 dark:bg-emerald-100/10">
           {[
-            { id: 'profile', label: 'Farmer Profile' },
-            { id: 'settings', label: 'Theme & Preferences' },
-            { id: 'legal', label: 'Privacy & Terms' },
-            { id: 'support', label: 'Help & Support' },
-          ].map((t) => (
+            { id: 'profile', label: t.tabFarmerProfile },
+            { id: 'settings', label: t.tabThemePrefs },
+            { id: 'legal', label: t.tabLegal },
+            { id: 'support', label: t.tabSupport },
+          ].map((tabItem) => (
             <button
-              key={t.id}
-              onClick={() => setSubTab(t.id as typeof subTab)}
+              key={tabItem.id}
+              onClick={() => setSubTab(tabItem.id as typeof subTab)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                subTab === t.id
+                subTab === tabItem.id
                   ? 'bg-white dark:bg-[#163d28] text-[#14532d] dark:text-white shadow-xs'
                   : 'text-emerald-950/70 dark:text-emerald-100/70'
               }`}
             >
-              {t.label}
+              {tabItem.label}
             </button>
           ))}
         </div>
@@ -234,15 +245,15 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {isGuest || !firebaseUser ? (
             <div className="lg:col-span-12 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-8 space-y-4">
-              <h2 className="text-xl font-bold">Guest Session Active</h2>
+              <h2 className="text-xl font-bold">{t.guestSessionActive}</h2>
               <p className="text-sm text-emerald-950/75 dark:text-emerald-100/75">
-                You are currently browsing in Guest mode. Sign in or create a Farmer account to edit your profile, save farm plots, and sync history.
+                {t.guestProfileDesc}
               </p>
               <button
                 onClick={exitGuestMode}
                 className="px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
               >
-                Go to Login / Sign Up
+                {t.goToLogin}
               </button>
             </div>
           ) : (
@@ -262,7 +273,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                   <div>
                     <div className="font-bold text-lg">{userProfile?.fullName}</div>
                     <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                      {firebaseUser.email} · Role: {userProfile?.role}
+                      {firebaseUser.email} · {t.roleLabel}: {userProfile?.role}
                     </div>
                     {!firebaseUser.emailVerified && (
                       <button
@@ -274,7 +285,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                         className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline"
                       >
                         <MailCheck className="w-3.5 h-3.5" />
-                        Verify Email Address
+                        {t.verifyEmailBtn}
                       </button>
                     )}
                   </div>
@@ -282,7 +293,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium mb-1">Full Name</label>
+                    <label className="block text-xs font-medium mb-1">{t.fullName}</label>
                     <input
                       type="text"
                       required
@@ -292,7 +303,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Mobile Number</label>
+                    <label className="block text-xs font-medium mb-1">{t.mobileNumber}</label>
                     <input
                       type="tel"
                       value={mobile}
@@ -301,7 +312,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">State</label>
+                    <label className="block text-xs font-medium mb-1">{t.state}</label>
                     <select
                       value={stateName}
                       onChange={(e) => {
@@ -317,7 +328,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">District</label>
+                    <label className="block text-xs font-medium mb-1">{t.district}</label>
                     <select
                       value={districtName}
                       onChange={(e) => setDistrictName(e.target.value)}
@@ -329,7 +340,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Farm Village / Block</label>
+                    <label className="block text-xs font-medium mb-1">{t.farmVillageLabel}</label>
                     <input
                       type="text"
                       value={farmLocation}
@@ -338,7 +349,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Total Land Area (Acres)</label>
+                    <label className="block text-xs font-medium mb-1">{t.totalLandAreaLabel}</label>
                     <input
                       type="number"
                       step="0.1"
@@ -350,7 +361,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium mb-1">Profile Photo URL (Optional)</label>
+                  <label className="block text-xs font-medium mb-1">{t.profilePhotoUrl}</label>
                   <input
                     type="url"
                     value={photoUrl}
@@ -366,7 +377,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                   className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
                 >
                   {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Profile
+                  {t.saveProfileBtn}
                 </button>
               </form>
 
@@ -377,14 +388,14 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                 >
                   <h3 className="text-base font-bold flex items-center gap-2">
                     <Lock className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                    Change Password
+                    {t.changePasswordTitle}
                   </h3>
                   <input
                     type="password"
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="New password (min 6 chars)"
+                    placeholder={t.newPassPlaceholder}
                     className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                   />
                   <input
@@ -392,7 +403,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     minLength={6}
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    placeholder="Confirm new password"
+                    placeholder={t.confirmPassPlaceholder}
                     className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                   />
                   <button
@@ -400,26 +411,26 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     disabled={changingPass}
                     className="w-full min-h-[40px] rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
                   >
-                    {changingPass ? 'Updating...' : 'Update Password'}
+                    {changingPass ? t.updatingLabel : t.updatePasswordBtn}
                   </button>
                 </form>
 
                 <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
-                  <h3 className="text-base font-bold">Session &amp; Account Control</h3>
+                  <h3 className="text-base font-bold">{t.sessionControlTitle}</h3>
                   <div className="flex flex-wrap gap-3">
                     <button
                       onClick={logoutUser}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
                     >
                       <LogOut className="w-4 h-4" />
-                      Logout
+                      {t.logout}
                     </button>
                     <button
                       onClick={handleDeleteAccount}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold"
                     >
                       <Trash2 className="w-4 h-4" />
-                      Delete Account
+                      {t.deleteAccountBtn}
                     </button>
                   </div>
                 </div>
@@ -432,29 +443,30 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
       {subTab === 'settings' && (
         <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-6 max-w-3xl">
           <div className="space-y-2">
-            <h3 className="text-base font-bold">Theme Preference</h3>
+            <h3 className="text-base font-bold">{t.themePrefTitle}</h3>
             <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-              Choose Light Mode (crisp white &amp; forest green), Dark Mode (deep forest green), or System Default.
+              {t.themePrefDesc}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {(['light', 'dark', 'system'] as ThemePreference[]).map((mode) => (
                 <button
                   key={mode}
                   onClick={() => setThemeMode(mode)}
-                  className={`px-4 py-2 rounded-xl border text-xs font-semibold capitalize transition-colors ${
+                  className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                     themeMode === mode
                       ? 'bg-[#14532d] text-white border-[#14532d]'
                       : 'bg-[#f7faf7] dark:bg-[#071a10] border-emerald-900/15 dark:border-emerald-200/15'
                   }`}
                 >
-                  {mode} Mode
+                  {mode === 'light' ? t.themeLight : mode === 'dark' ? t.themeDark : t.themeSystem}{' '}
+                  {t.modeSuffix}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-2 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10">
-            <h3 className="text-base font-bold">Preferred App &amp; KrishiBot Language</h3>
+            <h3 className="text-base font-bold">{t.prefLangTitle}</h3>
             <div className="flex flex-wrap gap-2">
               {[
                 { code: 'en', label: 'English' },
@@ -478,9 +490,9 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
 
           {firebaseUser && userProfile && (
             <div className="space-y-3 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10">
-              <h3 className="text-base font-bold">Notification Preferences</h3>
+              <h3 className="text-base font-bold">{t.notifPrefsTitle}</h3>
               <label className="flex items-center justify-between p-3 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] text-sm cursor-pointer">
-                <span>Weather &amp; Storm Alerts</span>
+                <span>{t.weatherStormAlerts}</span>
                 <input
                   type="checkbox"
                   checked={userProfile.weatherAlertsEnabled}
@@ -492,7 +504,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                 />
               </label>
               <label className="flex items-center justify-between p-3 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] text-sm cursor-pointer">
-                <span>Mandi Price Alerts</span>
+                <span>{t.mandiPriceAlerts}</span>
                 <input
                   type="checkbox"
                   checked={userProfile.priceAlertsEnabled}
@@ -512,16 +524,16 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
         <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-5 max-w-3xl text-sm">
           <div>
             <h3 className="text-lg font-bold flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#16a34a]" /> Privacy Policy
+              <FileText className="w-4 h-4 text-[#16a34a]" /> {t.privacyPolicyTitle}
             </h3>
             <p className="text-xs text-emerald-950/75 dark:text-emerald-100/75 mt-1.5 leading-relaxed">
-              KrishiAI stores farmer account profiles, farm plots, and agronomic history inside your private Firebase Firestore scope. Leaf photos submitted for disease detection are processed securely on our server and are not sold or shared with third-party advertisers.
+              {t.privacyPolicyBody}
             </p>
           </div>
           <div className="pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10">
-            <h3 className="text-lg font-bold">Terms &amp; Agronomic Disclaimer</h3>
+            <h3 className="text-lg font-bold">{t.termsDisclaimerTitle}</h3>
             <p className="text-xs text-emerald-950/75 dark:text-emerald-100/75 mt-1.5 leading-relaxed">
-              ML crop suitability scores, AI leaf pathology screening, and fertilizer estimates are decision-support aids. Always validate chemical treatments and nutrient dosages against an official Soil Health Card and local Krishi Vigyan Kendra (KVK) guidance.
+              {t.termsDisclaimerBody}
             </p>
           </div>
         </div>
@@ -531,24 +543,20 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <h3 className="text-lg font-bold flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-[#16a34a]" /> Help Centre
+              <HelpCircle className="w-5 h-5 text-[#16a34a]" /> {t.helpCentreTitle}
             </h3>
             <div className="space-y-3 text-xs">
               <div>
-                <div className="font-semibold">How do I enable live AGMARKNET Mandi prices?</div>
-                <p className="opacity-75 mt-0.5">
-                  Configure DATA_GOV_IN_API_KEY in server secrets using a free key from data.gov.in.
-                </p>
+                <div className="font-semibold">{t.helpQ1}</div>
+                <p className="opacity-75 mt-0.5">{t.helpA1}</p>
               </div>
               <div>
-                <div className="font-semibold">Why did Disease Detection say Unclear Image?</div>
-                <p className="opacity-75 mt-0.5">
-                  To avoid false diagnoses, KrishiAI rejects blurry, dark, or non-plant photos. Retake in bright daylight close to the leaf.
-                </p>
+                <div className="font-semibold">{t.helpQ2}</div>
+                <p className="opacity-75 mt-0.5">{t.helpA2}</p>
               </div>
               <div>
-                <div className="font-semibold">Kisan Call Centre Helpline (India)</div>
-                <p className="opacity-75 mt-0.5">Toll-free agricultural helpline: 1800-180-1551 (6 AM – 10 PM).</p>
+                <div className="font-semibold">{t.helpQ3}</div>
+                <p className="opacity-75 mt-0.5">{t.helpA3}</p>
               </div>
             </div>
           </div>
@@ -557,13 +565,13 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
             onSubmit={handleSendSupport}
             className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
           >
-            <h3 className="text-lg font-bold">Contact KrishiAI Support</h3>
+            <h3 className="text-lg font-bold">{t.contactSupportTitle}</h3>
             <input
               type="text"
               required
               value={supportSubject}
               onChange={(e) => setSupportSubject(e.target.value)}
-              placeholder="Subject (e.g. Soil test query)"
+              placeholder={t.supportSubjectPlaceholder}
               className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
             <textarea
@@ -571,7 +579,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
               rows={4}
               value={supportMessage}
               onChange={(e) => setSupportMessage(e.target.value)}
-              placeholder="Describe your question or issue..."
+              placeholder={t.supportMsgPlaceholder}
               className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
             <button
@@ -579,7 +587,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
               disabled={sendingSupport}
               className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
             >
-              {sendingSupport ? 'Submitting...' : 'Send Support Ticket'}
+              {sendingSupport ? t.submittingLabel : t.sendSupportTicket}
             </button>
           </form>
         </div>

@@ -83,6 +83,46 @@ function extractJsonObject<T>(rawText: string | undefined): T {
   }
 }
 
+function isTransientOrUnavailableError(err: unknown): boolean {
+  const anyErr = err as { status?: number; statusCode?: number; code?: string | number } | null;
+  if (
+    anyErr?.status === 500 ||
+    anyErr?.status === 502 ||
+    anyErr?.status === 503 ||
+    anyErr?.status === 504 ||
+    anyErr?.statusCode === 500 ||
+    anyErr?.statusCode === 502 ||
+    anyErr?.statusCode === 503 ||
+    anyErr?.statusCode === 504
+  ) {
+    return true;
+  }
+  const msg = getErrorText(err).toLowerCase();
+  return (
+    msg.includes('503') ||
+    msg.includes('502') ||
+    msg.includes('504') ||
+    msg.includes('high demand') ||
+    msg.includes('unavailable') ||
+    msg.includes('overloaded') ||
+    msg.includes('try again later') ||
+    msg.includes('temporarily') ||
+    msg.includes('timeout') ||
+    msg.includes('econnreset') ||
+    msg.includes('fetch failed')
+  );
+}
+
+export class GeminiUnavailableError extends Error {
+  readonly status = 503;
+  readonly code = 'SERVICE_UNAVAILABLE';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'GeminiUnavailableError';
+  }
+}
+
 export function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -102,6 +142,7 @@ async function runInteractionWithFallback<T>(
 ): Promise<T> {
   const ai = getGeminiClient();
   let lastRateLimitErr: unknown = null;
+  let lastTransientErr: unknown = null;
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
@@ -115,11 +156,20 @@ async function runInteractionWithFallback<T>(
       }
       if (isRateLimitError(err)) {
         lastRateLimitErr = err;
-        // Try next available model tier before failing
+        continue;
+      }
+      if (isTransientOrUnavailableError(err)) {
+        lastTransientErr = err;
         continue;
       }
       throw err;
     }
+  }
+
+  if (lastTransientErr && !lastRateLimitErr) {
+    throw new GeminiUnavailableError(
+      'AI analysis service is temporarily busy. Please try again in a few moments.'
+    );
   }
 
   const retryHint = extractRetryHint(lastRateLimitErr);
@@ -226,7 +276,7 @@ export async function analyzePlantDiseaseImage(params: {
   const langLabel = params.language === 'hi' ? 'Hindi' : params.language === 'bn' ? 'Bengali' : 'English';
 
   const interaction = await runInteractionWithFallback(
-    ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+    ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'],
     (ai, model) =>
       ai.interactions.create({
         model,
@@ -417,7 +467,7 @@ ${contextLines || 'No farm profile context provided yet.'}`;
   });
 
   const interaction = await runInteractionWithFallback(
-    ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+    ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'],
     (ai, model) =>
       ai.interactions.create({
         model,
@@ -467,7 +517,7 @@ export async function fetchGroundedMandiPrices(params: {
   const locationText = locationParts.join(', ');
 
   const interaction = await runInteractionWithFallback(
-    ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+    ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'],
     (ai, model) =>
       ai.interactions.create({
         model,

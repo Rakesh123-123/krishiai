@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import { logAiUsage, saveFertilizerPlan } from '../lib/firestoreService';
+import { translateGrowthStage, translateSoil } from '../lib/i18n';
 import { FERTILIZER_CROPS, GROWTH_STAGES, SOIL_TYPES } from '../lib/indianAgroData';
 import { downloadTextReport } from '../lib/reportDownload';
 
@@ -162,18 +163,18 @@ export function FertilizerModule() {
   };
 
   const npkChartData = [
-    { nutrient: 'Nitrogen (N)', current: Number(nitrogen) || 0, optimal: 100 },
-    { nutrient: 'Phosphorus (P)', current: Number(phosphorus) || 0, optimal: 60 },
-    { nutrient: 'Potassium (K)', current: Number(potassium) || 0, optimal: 70 },
+    { nutrient: t.nitrogenN, current: Number(nitrogen) || 0, optimal: 100 },
+    { nutrient: t.phosphorusP, current: Number(phosphorus) || 0, optimal: 60 },
+    { nutrient: t.potassiumK, current: Number(potassium) || 0, optimal: 70 },
   ];
 
   return (
     <div className="space-y-8">
       <div>
         <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
-          NPK Stoichiometry Calculator · Organic &amp; Mineral Guidance
+          {t.fertSubheading}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold mt-1">Smart Fertilizer Guide</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.fertTitle}</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -181,7 +182,7 @@ export function FertilizerModule() {
           onSubmit={handleCalculate}
           className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
         >
-          <h2 className="text-lg font-bold">Soil &amp; Crop Parameters</h2>
+          <h2 className="text-lg font-bold">{t.soilCropParams}</h2>
 
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-200">
@@ -191,7 +192,7 @@ export function FertilizerModule() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Crop</label>
+              <label className="block text-xs font-medium mb-1">{t.cropLabel}</label>
               <select
                 value={crop}
                 onChange={(e) => setCrop(e.target.value)}
@@ -203,14 +204,14 @@ export function FertilizerModule() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Soil Type</label>
+              <label className="block text-xs font-medium mb-1">{t.soilType}</label>
               <select
                 value={soilType}
                 onChange={(e) => setSoilType(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {SOIL_TYPES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{translateSoil(s, language)}</option>
                 ))}
               </select>
             </div>
@@ -218,7 +219,7 @@ export function FertilizerModule() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Land Area (Acres)</label>
+              <label className="block text-xs font-medium mb-1">{t.landAreaAcres}</label>
               <input
                 type="number"
                 step="0.25"
@@ -229,7 +230,7 @@ export function FertilizerModule() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Soil pH</label>
+              <label className="block text-xs font-medium mb-1">{t.soilPh}</label>
               <input
                 type="number"
                 step="0.1"
@@ -279,14 +280,14 @@ export function FertilizerModule() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1">Crop Growth Stage</label>
+            <label className="block text-xs font-medium mb-1">{t.cropGrowthStage}</label>
             <select
               value={growthStage}
               onChange={(e) => setGrowthStage(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             >
               {GROWTH_STAGES.map((st) => (
-                <option key={st} value={st}>{st}</option>
+                <option key={st} value={st}>{translateGrowthStage(st, language)}</option>
               ))}
             </select>
           </div>
@@ -297,13 +298,13 @@ export function FertilizerModule() {
             className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FlaskConical className="w-4 h-4" />}
-            {loading ? 'Calculating Nutrient Plan...' : t.calculateFertilizer}
+            {loading ? t.calculatingPlan : t.calculateFertilizer}
           </button>
         </form>
 
         <div className="lg:col-span-7 space-y-6">
           <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
-            <h3 className="text-base font-bold">Soil NPK vs Optimal Benchmark (kg/ha)</h3>
+            <h3 className="text-base font-bold">{t.npkChartTitle}</h3>
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={npkChartData}>
@@ -311,8 +312,8 @@ export function FertilizerModule() {
                   <XAxis dataKey="nutrient" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="current" name="Your Soil" fill="#16a34a" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="optimal" name="Target Benchmark" fill="#94a3b8" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="current" name={t.yourSoil} fill="#16a34a" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="optimal" name={t.targetBenchmark} fill="#94a3b8" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -323,9 +324,9 @@ export function FertilizerModule() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-xs text-[#15803d] dark:text-emerald-300 font-medium">
-                    {plan.crop} · {plan.landArea} acres · {plan.growthStage}
+                    {plan.crop} · {plan.landArea} {t.acresLabel} · {translateGrowthStage(plan.growthStage, language)}
                   </div>
-                  <h2 className="text-xl font-bold mt-0.5">Recommended Fertilizer Quantities</h2>
+                  <h2 className="text-xl font-bold mt-0.5">{t.recFertQuantities}</h2>
                 </div>
                 <button
                   onClick={handleDownload}
@@ -339,46 +340,44 @@ export function FertilizerModule() {
               {plan.aiNotice && (
                 <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>
-                    Standard NPK calculations are shown below. AI soil guidance is temporarily unavailable: {plan.aiNotice}
-                  </span>
+                  <span>{plan.aiNotice}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10]">
-                  <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">Urea (46% N)</div>
+                  <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">{t.ureaLabel}</div>
                   <div className="text-2xl font-bold tabular-nums mt-1">{plan.dosage.ureaKg} kg</div>
                   <div className="text-xs tabular-nums text-[#15803d] dark:text-emerald-300">
-                    ~{plan.dosage.ureaBags45kg} bags (45 kg)
+                    ~{plan.dosage.ureaBags45kg} {t.bagsLabel} (45 kg)
                   </div>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10]">
-                  <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">DAP (18-46-0)</div>
+                  <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">{t.dapLabel}</div>
                   <div className="text-2xl font-bold tabular-nums mt-1">{plan.dosage.dapKg} kg</div>
                   <div className="text-xs tabular-nums text-[#15803d] dark:text-emerald-300">
-                    ~{plan.dosage.dapBags50kg} bags (50 kg)
+                    ~{plan.dosage.dapBags50kg} {t.bagsLabel} (50 kg)
                   </div>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10]">
-                  <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">MOP (60% K)</div>
+                  <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">{t.mopLabel}</div>
                   <div className="text-2xl font-bold tabular-nums mt-1">{plan.dosage.mopKg} kg</div>
                   <div className="text-xs tabular-nums text-[#15803d] dark:text-emerald-300">
-                    ~{plan.dosage.mopBags50kg} bags (50 kg)
+                    ~{plan.dosage.mopBags50kg} {t.bagsLabel} (50 kg)
                   </div>
                 </div>
                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-[#163d28]">
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">Est. Cost</div>
+                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.estCost}</div>
                   <div className="text-2xl font-bold tabular-nums mt-1">
                     ₹{plan.dosage.estimatedCostInr.toLocaleString('en-IN')}
                   </div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">Approx. MRP</div>
+                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.approxMrp}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-[#163d28] space-y-1.5">
-                  <div className="font-bold text-sm">Organic Fertilizer Options</div>
+                  <div className="font-bold text-sm">{t.organicFertOptions}</div>
                   <ul className="list-disc pl-4 space-y-1">
                     {plan.organicOptions.map((o, i) => (
                       <li key={i}>{o}</li>
@@ -387,7 +386,7 @@ export function FertilizerModule() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1.5">
-                  <div className="font-bold text-sm">Application Schedule &amp; Instructions</div>
+                  <div className="font-bold text-sm">{t.appSchedule}</div>
                   <p>{plan.scheduleNotes}</p>
                   <ul className="list-disc pl-4 space-y-1 pt-1">
                     {plan.applicationInstructions.map((inst, i) => (
@@ -400,7 +399,7 @@ export function FertilizerModule() {
               <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
                 <div className="font-bold flex items-center gap-1.5">
                   <ShieldAlert className="w-4 h-4" />
-                  Safety Precautions &amp; Verification
+                  {t.safetyPrecautions}
                 </div>
                 <p>{plan.disclaimer}</p>
                 <ul className="list-disc pl-4 space-y-0.5">
@@ -419,13 +418,13 @@ export function FertilizerModule() {
             <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
               <div className="text-sm font-bold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                Saved Fertilizer Plans ({fertilizerHistory.length})
+                {t.savedFertPlans} ({fertilizerHistory.length})
               </div>
               <div className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10 text-xs">
                 {fertilizerHistory.slice(0, 4).map((fp) => (
                   <div key={fp.id} className="py-2.5 flex items-center justify-between gap-2">
                     <div>
-                      <span className="font-semibold">{fp.crop}</span> · {fp.landArea} acres ({fp.growthStage})
+                      <span className="font-semibold">{fp.crop}</span> · {fp.landArea} {t.acresLabel} ({translateGrowthStage(fp.growthStage, language)})
                     </div>
                     <div className="tabular-nums font-medium">
                       Urea {fp.ureaKg}kg · DAP {fp.dapKg}kg · MOP {fp.mopKg}kg

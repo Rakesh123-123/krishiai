@@ -63,6 +63,7 @@ export function KrishiBotWidget() {
     chatMessages,
     language,
     setLanguage,
+    t,
     isKrishiBotOpen,
     setIsKrishiBotOpen,
     refreshUserData,
@@ -264,7 +265,7 @@ export function KrishiBotWidget() {
             referrerPolicy="no-referrer"
             className="w-10 h-10 rounded-full object-cover bg-white"
           />
-          <span className="text-xs font-semibold whitespace-nowrap">KrishiBot AI</span>
+          <span className="text-xs font-semibold whitespace-nowrap">{t.krishiBotAiBtn}</span>
         </button>
       )}
 
@@ -282,8 +283,8 @@ export function KrishiBotWidget() {
                   className="w-10 h-10 rounded-full object-cover bg-white shrink-0"
                 />
                 <div>
-                  <div className="font-bold text-sm">KrishiBot</div>
-                  <div className="text-[11px] text-emerald-200">Multilingual Farming AI</div>
+                  <div className="font-bold text-sm">{t.krishiBotTitle}</div>
+                  <div className="text-[11px] text-emerald-200">{t.krishiBotSubtitle}</div>
                 </div>
               </div>
 
@@ -320,11 +321,11 @@ export function KrishiBotWidget() {
               {messages.length === 0 && (
                 <div className="space-y-4">
                   <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-[#163d28] text-xs leading-relaxed">
-                    Namaste! I am KrishiBot. I can check your farm profile, local weather, crop suitability, leaf diseases, fertilizers, mandi prices, and government schemes in English, Hindi, or Bengali.
+                    {t.krishiBotWelcome}
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-emerald-950/65 dark:text-emerald-100/65 mb-2">
-                      Suggested Farming Questions
+                      {t.suggestedQuestions}
                     </div>
                     <div className="flex flex-col gap-2">
                       {SUGGESTED_QUESTIONS[language].map((q) => (
@@ -364,11 +365,11 @@ export function KrishiBotWidget() {
                     >
                       {speakingId === m.id ? (
                         <>
-                          <VolumeX className="w-3.5 h-3.5" /> Stop Voice
+                          <VolumeX className="w-3.5 h-3.5" /> {t.stopVoiceLabel}
                         </>
                       ) : (
                         <>
-                          <Volume2 className="w-3.5 h-3.5" /> Listen
+                          <Volume2 className="w-3.5 h-3.5" /> {t.listenLabel}
                         </>
                       )}
                     </button>
@@ -379,7 +380,7 @@ export function KrishiBotWidget() {
               {sending && (
                 <div className="flex items-center gap-2 text-xs text-emerald-950/65 dark:text-emerald-100/65">
                   <Loader2 className="w-4 h-4 animate-spin text-[#16a34a]" />
-                  KrishiBot is thinking...
+                  {t.krishiBotThinking}
                 </div>
               )}
               <div ref={listEndRef} />

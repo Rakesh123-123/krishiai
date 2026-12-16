@@ -23,12 +23,12 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
-  Sprout,
   Sun,
   Moon,
   User as UserIcon,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { BrandLogo } from './BrandLogo';
 import { auth, googleProvider } from '../lib/firebase';
 import { createOrSyncUserProfile } from '../lib/firestoreService';
 import type { LanguageCode } from '../lib/i18n';
@@ -220,9 +220,7 @@ export function AuthViews() {
           onClick={() => setScreen('welcome')}
           className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0"
         >
-          <span className="w-9 h-9 rounded-xl bg-[#14532d] text-white flex items-center justify-center">
-            <Sprout className="w-5 h-5" />
-          </span>
+          <BrandLogo size="sm" />
           <span className="text-xl font-bold tracking-tight">KrishiAI</span>
         </button>
 
@@ -261,7 +259,7 @@ export function AuthViews() {
               <div className="text-xs font-medium tracking-wide text-[#15803d] dark:text-emerald-300 flex items-center gap-2">
                 <span>{t.tagline}</span>
                 <span aria-hidden="true">·</span>
-                <span>India Agritech Platform</span>
+                <span>{t.indiaAgritech}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] text-balance">
@@ -308,16 +306,16 @@ export function AuthViews() {
 
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10">
                 <div>
-                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">24 Crops</div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">ML Suitability Engine</div>
+                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">{t.statsCrops}</div>
+                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.statsCropsSub}</div>
                 </div>
                 <div>
-                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">Live</div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">Open-Meteo Weather</div>
+                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">{t.statsLive}</div>
+                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.statsLiveSub}</div>
                 </div>
                 <div>
-                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">3 Languages</div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">English · हिन्दी · বাংলা</div>
+                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">{t.statsLangs}</div>
+                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.statsLangsSub}</div>
                 </div>
               </div>
             </div>
@@ -334,10 +332,10 @@ export function AuthViews() {
                 <div className="absolute bottom-6 left-6 right-6 text-white">
                   <div className="flex items-center gap-2 text-xs text-emerald-200 mb-1.5">
                     <Leaf className="w-4 h-4" />
-                    <span>KrishiAI Agronomic Intelligence</span>
+                    <span>{t.welcomeHeroCaption}</span>
                   </div>
                   <p className="text-lg sm:text-xl font-semibold leading-snug">
-                    Soil analysis, vision leaf diagnosis, and weather-timed field guidance in one place.
+                    {t.welcomeHeroTitle}
                   </p>
                 </div>
               </div>
@@ -356,7 +354,7 @@ export function AuthViews() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-950/70 dark:text-emerald-100/70 hover:text-[#14532d] dark:hover:text-white mb-5"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back
+              {t.back}
             </button>
 
             {errorMsg && (
@@ -380,9 +378,9 @@ export function AuthViews() {
             {screen === 'login' && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="text-2xl font-bold">Welcome back</h2>
+                  <h2 className="text-2xl font-bold">{t.welcomeBack}</h2>
                   <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70 mt-1">
-                    Sign in to access your saved farms, scans, and KrishiBot history.
+                    {t.signInSubtitle}
                   </p>
                 </div>
 
@@ -393,18 +391,18 @@ export function AuthViews() {
                   className="w-full min-h-[44px] flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/20 hover:bg-emerald-100 dark:hover:bg-[#1b4b32] text-sm font-semibold transition-colors"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                  Continue with Google
+                  {t.continueGoogle}
                 </button>
 
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-emerald-900/10 dark:border-emerald-200/10" />
-                  <span className="px-3 text-xs text-emerald-950/50 dark:text-emerald-100/50">or email login</span>
+                  <span className="px-3 text-xs text-emerald-950/50 dark:text-emerald-100/50">{t.orEmailLogin}</span>
                   <div className="flex-grow border-t border-emerald-900/10 dark:border-emerald-200/10" />
                 </div>
 
                 <form onSubmit={handleEmailLogin} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-medium mb-1.5">Email address or Mobile number</label>
+                    <label className="block text-xs font-medium mb-1.5">{t.emailOrMobile}</label>
                     <div className="relative">
                       <Mail className="w-4 h-4 absolute left-3.5 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
                       <input
@@ -418,14 +416,14 @@ export function AuthViews() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium mb-1.5">Password</label>
+                    <label className="block text-xs font-medium mb-1.5">{t.password}</label>
                     <div className="relative">
                       <Lock className="w-4 h-4 absolute left-3.5 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
                       <input
                         type={showLoginPass ? 'text' : 'password'}
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="Enter your password"
+                        placeholder="••••••••"
                         className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm focus:outline-none focus:ring-2 focus:ring-[#16a34a]"
                       />
                       <button
@@ -447,7 +445,7 @@ export function AuthViews() {
                         onChange={(e) => setRememberMe(e.target.checked)}
                         className="rounded accent-[#15803d]"
                       />
-                      Remember me
+                      {t.rememberMe}
                     </label>
                     <button
                       type="button"
@@ -458,7 +456,7 @@ export function AuthViews() {
                       }}
                       className="text-[#15803d] dark:text-emerald-300 font-medium hover:underline"
                     >
-                      Forgot password?
+                      {t.forgotPassword}
                     </button>
                   </div>
 
@@ -473,7 +471,7 @@ export function AuthViews() {
                 </form>
 
                 <div className="text-center text-xs text-emerald-950/70 dark:text-emerald-100/70 pt-2">
-                  New to KrishiAI?{' '}
+                  {t.newToKrishiAI}{' '}
                   <button
                     onClick={() => {
                       setErrorMsg('');
@@ -481,7 +479,7 @@ export function AuthViews() {
                     }}
                     className="font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
                   >
-                    Create Account
+                    {t.createAccount}
                   </button>
                 </div>
               </div>
@@ -490,9 +488,9 @@ export function AuthViews() {
             {screen === 'signup' && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="text-2xl font-bold">Create Farmer Account</h2>
+                  <h2 className="text-2xl font-bold">{t.createFarmerAccount}</h2>
                   <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70 mt-1">
-                    Register your farm profile for tailored recommendations and saved reports.
+                    {t.registerSubtitle}
                   </p>
                 </div>
 
@@ -503,13 +501,13 @@ export function AuthViews() {
                   className="w-full min-h-[44px] flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/20 hover:bg-emerald-100 dark:hover:bg-[#1b4b32] text-sm font-semibold transition-colors"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                  Quick Register with Google
+                  {t.quickRegisterGoogle}
                 </button>
 
                 <form onSubmit={handleSignup} className="space-y-3.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-medium mb-1">Full Name *</label>
+                      <label className="block text-xs font-medium mb-1">{t.fullName} *</label>
                       <div className="relative">
                         <UserIcon className="w-4 h-4 absolute left-3 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
                         <input
@@ -524,7 +522,7 @@ export function AuthViews() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium mb-1">Mobile Number *</label>
+                      <label className="block text-xs font-medium mb-1">{t.mobileNumber} *</label>
                       <div className="relative">
                         <Phone className="w-4 h-4 absolute left-3 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
                         <input
@@ -540,7 +538,7 @@ export function AuthViews() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium mb-1">Email Address *</label>
+                    <label className="block text-xs font-medium mb-1">{t.emailAddress} *</label>
                     <input
                       type="email"
                       required
@@ -553,7 +551,7 @@ export function AuthViews() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-medium mb-1">Password *</label>
+                      <label className="block text-xs font-medium mb-1">{t.password} *</label>
                       <div className="relative">
                         <input
                           type={showSignupPass ? 'text' : 'password'}
@@ -561,7 +559,7 @@ export function AuthViews() {
                           minLength={6}
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
-                          placeholder="Min 6 chars"
+                          placeholder="******"
                           className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                         />
                         <button
@@ -575,13 +573,13 @@ export function AuthViews() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium mb-1">Confirm Password *</label>
+                      <label className="block text-xs font-medium mb-1">{t.confirmPassword} *</label>
                       <input
                         type={showSignupPass ? 'text' : 'password'}
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter password"
+                        placeholder="******"
                         className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                       />
                     </div>
@@ -589,7 +587,7 @@ export function AuthViews() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-medium mb-1">State</label>
+                      <label className="block text-xs font-medium mb-1">{t.state}</label>
                       <select
                         value={stateName}
                         onChange={(e) => {
@@ -608,7 +606,7 @@ export function AuthViews() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium mb-1">District</label>
+                      <label className="block text-xs font-medium mb-1">{t.district}</label>
                       <select
                         value={districtName}
                         onChange={(e) => setDistrictName(e.target.value)}
@@ -625,10 +623,14 @@ export function AuthViews() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
-                      <label className="block text-xs font-medium mb-1">Language</label>
+                      <label className="block text-xs font-medium mb-1">{t.languageLabel}</label>
                       <select
                         value={prefLang}
-                        onChange={(e) => setPrefLang(e.target.value as LanguageCode)}
+                        onChange={(e) => {
+                          const l = e.target.value as LanguageCode;
+                          setPrefLang(l);
+                          setLanguage(l);
+                        }}
                         className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                       >
                         <option value="en">English</option>
@@ -638,28 +640,28 @@ export function AuthViews() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium mb-1">Farm Location</label>
+                      <label className="block text-xs font-medium mb-1">{t.farmLocation}</label>
                       <div className="relative">
                         <MapPin className="w-3.5 h-3.5 absolute left-2.5 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
                         <input
                           type="text"
                           value={farmLocation}
                           onChange={(e) => setFarmLocation(e.target.value)}
-                          placeholder="Village / Block"
+                          placeholder={t.farmVillageLabel}
                           className="w-full pl-8 pr-2.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium mb-1">Land Area (Acres)</label>
+                      <label className="block text-xs font-medium mb-1">{t.landAreaAcres}</label>
                       <input
                         type="number"
                         step="0.1"
                         min="0"
                         value={landArea}
                         onChange={(e) => setLandArea(e.target.value)}
-                        placeholder="Optional"
+                        placeholder="2.5"
                         className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
                       />
                     </div>
@@ -676,7 +678,7 @@ export function AuthViews() {
                 </form>
 
                 <div className="text-center text-xs text-emerald-950/70 dark:text-emerald-100/70">
-                  Already have an account?{' '}
+                  {t.alreadyHaveAccount}{' '}
                   <button
                     onClick={() => {
                       setErrorMsg('');
@@ -692,13 +694,13 @@ export function AuthViews() {
 
             {screen === 'forgot' && (
               <div className="space-y-4">
-                <h2 className="text-2xl font-bold">Reset Password</h2>
+                <h2 className="text-2xl font-bold">{t.resetPassword}</h2>
                 <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70">
-                  Enter your registered email address and we will send a password reset link.
+                  {t.resetDesc}
                 </p>
                 {resetSent ? (
                   <div className="p-4 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-200 dark:border-emerald-700 text-sm">
-                    Reset link sent to <strong>{resetEmail}</strong>. Check your inbox and spam folder.
+                    {t.resetSentMsg} (<strong>{resetEmail}</strong>)
                   </div>
                 ) : (
                   <form onSubmit={handleForgotPassword} className="space-y-4">
@@ -716,7 +718,7 @@ export function AuthViews() {
                       className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors"
                     >
                       {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                      Send Reset Link
+                      {t.sendResetLink}
                     </button>
                   </form>
                 )}

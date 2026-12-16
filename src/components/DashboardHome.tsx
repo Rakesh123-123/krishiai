@@ -16,6 +16,13 @@ import {
   Tractor,
 } from 'lucide-react';
 import { useApp, type NavPage } from '../contexts/AppContext';
+import {
+  getDailyFarmingTip,
+  getLocaleCode,
+  translateSeason,
+  translateSoil,
+  translateWeatherCondition,
+} from '../lib/i18n';
 import { DAILY_FARMING_TIPS } from '../lib/indianAgroData';
 
 export function DashboardHome() {
@@ -34,11 +41,13 @@ export function DashboardHome() {
     knowledgeArticles,
     setActivePage,
     setIsKrishiBotOpen,
+    language,
     notify,
     t,
   } = useApp();
 
   const [editingPlace, setEditingPlace] = useState(false);
+  const [editingHeroPlace, setEditingHeroPlace] = useState(false);
   const [placeInput, setPlaceInput] = useState('');
   const [updatingPlace, setUpdatingPlace] = useState(false);
 
@@ -51,6 +60,7 @@ export function DashboardHome() {
     setUpdatingPlace(false);
     if (ok) {
       setEditingPlace(false);
+      setEditingHeroPlace(false);
       setPlaceInput('');
       notify('success', `Weather location updated to ${target}.`);
     } else {
@@ -70,6 +80,7 @@ export function DashboardHome() {
         setUpdatingPlace(false);
         if (ok) {
           setEditingPlace(false);
+          setEditingHeroPlace(false);
           notify('success', 'Updated weather to your current GPS location.');
         } else {
           notify('error', 'Could not load weather for your GPS coordinates.');
@@ -85,10 +96,10 @@ export function DashboardHome() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t.goodMorning : hour < 17 ? t.goodAfternoon : t.goodEvening;
   const farmerName = isGuest
-    ? 'Guest Farmer'
-    : userProfile?.fullName || firebaseUser?.displayName || 'Farmer';
+    ? t.guestFarmer
+    : userProfile?.fullName || firebaseUser?.displayName || t.farmer;
 
-  const todayFormatted = new Date().toLocaleDateString('en-IN', {
+  const todayFormatted = new Date().toLocaleDateString(getLocaleCode(language), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -96,8 +107,9 @@ export function DashboardHome() {
   });
 
   const dayIndex = new Date().getDate() % DAILY_FARMING_TIPS.length;
-  const tipOfDay =
+  const englishTip =
     knowledgeArticles.find((a) => a.category === 'tip')?.summary || DAILY_FARMING_TIPS[dayIndex];
+  const tipOfDay = getDailyFarmingTip(dayIndex, language, englishTip);
 
   const primaryModules: Array<{
     page: NavPage;
@@ -107,37 +119,52 @@ export function DashboardHome() {
   }> = [
     {
       page: 'crops',
-      title: 'AI Crop Recommendation',
-      subtitle: 'ML soil & climate suitability',
+      title: t.modCropTitle,
+      subtitle: t.modCropSub,
       icon: Sprout,
     },
     {
       page: 'disease',
-      title: 'Leaf Disease Detection',
-      subtitle: 'Camera & gallery pathology scan',
+      title: t.modDiseaseTitle,
+      subtitle: t.modDiseaseSub,
       icon: Microscope,
     },
     {
       page: 'weather',
-      title: 'Smart Weather Forecast',
-      subtitle: '7-day forecast & spray window',
+      title: t.modWeatherTitle,
+      subtitle: t.modWeatherSub,
       icon: CloudSun,
     },
     {
       page: 'fertilizer',
-      title: 'Smart Fertilizer Guide',
-      subtitle: 'NPK dosage & bag calculator',
+      title: t.modFertTitle,
+      subtitle: t.modFertSub,
       icon: FlaskConical,
     },
     {
       page: 'market',
-      title: 'Agricultural Market',
-      subtitle: 'Mandi prices & MSP benchmarks',
+      title: t.modMarketTitle,
+      subtitle: t.modMarketSub,
       icon: Store,
     },
   ];
 
   const unreadNotifs = notifications.filter((n) => !n.isRead);
+
+  let savedPlaceQuery = '';
+  try {
+    const raw = localStorage.getItem('krishiai_weather_place');
+    if (raw) savedPlaceQuery = JSON.parse(raw)?.query || '';
+  } catch {
+    savedPlaceQuery = '';
+  }
+
+  const displayPlace =
+    weatherSnapshot?.locationName ||
+    savedPlaceQuery ||
+    (userProfile?.district
+      ? `${userProfile.district}, ${userProfile.state}`
+      : userProfile?.state || 'India');
 
   return (
     <div className="space-y-8">
@@ -152,14 +179,59 @@ export function DashboardHome() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#071a10]/90 via-[#0d2818]/75 to-[#0d2818]/45" />
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
-            <span>{todayFormatted}</span>
-            <span>
-              {weatherSnapshot?.locationName ||
-                (userProfile?.district
-                  ? `${userProfile.district}, ${userProfile.state}`
-                  : userProfile?.state || 'India')}
-            </span>
+          <div className="relative z-10 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
+              <span>{todayFormatted}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlaceInput(
+                    weatherSnapshot?.query ||
+                      weatherSnapshot?.locationName?.split(',')[0]?.trim() ||
+                      ''
+                  );
+                  setEditingHeroPlace((v) => !v);
+                }}
+                title={t.changeLabel}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 transition-colors"
+              >
+                <MapPin className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <span>{displayPlace}</span>
+                <span className="text-[10px] underline opacity-85 ml-0.5">
+                  {editingHeroPlace ? t.cancel : t.changeLabel}
+                </span>
+              </button>
+            </div>
+            {editingHeroPlace && (
+              <form
+                onSubmit={handlePlaceSubmit}
+                className="flex flex-wrap items-center justify-end gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={placeInput}
+                  onChange={(e) => setPlaceInput(e.target.value)}
+                  placeholder={t.cityDistrictPlaceholder}
+                  className="w-48 sm:w-56 px-2.5 py-1.5 rounded-xl bg-white/95 text-[#0d2818] placeholder:text-emerald-950/50 text-xs focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={updatingPlace}
+                  className="px-3 py-1.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-semibold shrink-0"
+                >
+                  {updatingPlace ? '...' : t.setLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDashboardGps}
+                  disabled={updatingPlace}
+                  title={t.useGpsTitle}
+                  className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white shrink-0"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            )}
           </div>
 
           <div className="relative z-10 my-4">
@@ -167,8 +239,9 @@ export function DashboardHome() {
               {greeting}, {farmerName}
             </h1>
             <p className="text-sm sm:text-base text-emerald-100/85 mt-2 max-w-2xl">
-              {weatherSnapshot?.fieldSummary ||
-                'Check local weather conditions, run soil crop diagnostics, or ask KrishiBot for crop guidance.'}
+              {language === 'en' && weatherSnapshot?.fieldSummary
+                ? weatherSnapshot.fieldSummary
+                : t.defaultFieldSummary}
             </p>
           </div>
 
@@ -192,13 +265,13 @@ export function DashboardHome() {
         <div className="lg:col-span-4 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-emerald-950/65 dark:text-emerald-100/65">
-              Live Local Weather
+              {t.liveLocalWeather}
             </span>
             <button
               onClick={() => setActivePage('weather')}
               className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
             >
-              7-Day Forecast &rarr;
+              {t.sevenDayForecastLink} &rarr;
             </button>
           </div>
 
@@ -207,7 +280,7 @@ export function DashboardHome() {
               <div className="flex items-baseline justify-between">
                 <div className="text-4xl font-bold tabular-nums">{weatherSnapshot.temperature}°C</div>
                 <div className="text-sm font-medium text-[#15803d] dark:text-emerald-300">
-                  {weatherSnapshot.condition}
+                  {translateWeatherCondition(weatherSnapshot.condition, language)}
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-emerald-950/70 dark:text-emerald-100/70">
@@ -224,13 +297,13 @@ export function DashboardHome() {
                     }}
                     className="text-[11px] font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
                   >
-                    {editingPlace ? 'Cancel' : 'Change'}
+                    {editingPlace ? t.cancel : t.changeLabel}
                   </button>
                   <button
                     type="button"
                     onClick={handleDashboardGps}
                     disabled={updatingPlace}
-                    title="Use current GPS location"
+                    title={t.useGpsTitle}
                     className="p-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-[#163d28] text-[#15803d] dark:text-emerald-300"
                   >
                     {updatingPlace ? (
@@ -247,7 +320,7 @@ export function DashboardHome() {
                     type="text"
                     value={placeInput}
                     onChange={(e) => setPlaceInput(e.target.value)}
-                    placeholder="City or district (e.g. Nashik)"
+                    placeholder={t.cityDistrictPlaceholder}
                     className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-xs"
                   />
                   <button
@@ -255,28 +328,28 @@ export function DashboardHome() {
                     disabled={updatingPlace}
                     className="px-3 py-1.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold shrink-0"
                   >
-                    {updatingPlace ? '...' : 'Set'}
+                    {updatingPlace ? '...' : t.setLabel}
                   </button>
                 </form>
               )}
               <div className="grid grid-cols-3 gap-2 pt-3 border-t border-emerald-900/10 dark:border-emerald-200/10 text-xs">
                 <div>
-                  <div className="text-emerald-950/55 dark:text-emerald-100/55">Humidity</div>
+                  <div className="text-emerald-950/55 dark:text-emerald-100/55">{t.humidity}</div>
                   <div className="font-semibold tabular-nums">{weatherSnapshot.humidity}%</div>
                 </div>
                 <div>
-                  <div className="text-emerald-950/55 dark:text-emerald-100/55">Wind</div>
+                  <div className="text-emerald-950/55 dark:text-emerald-100/55">{t.wind}</div>
                   <div className="font-semibold tabular-nums">{weatherSnapshot.windSpeed} km/h</div>
                 </div>
                 <div>
-                  <div className="text-emerald-950/55 dark:text-emerald-100/55">Rain Prob</div>
+                  <div className="text-emerald-950/55 dark:text-emerald-100/55">{t.rainProb}</div>
                   <div className="font-semibold tabular-nums">{weatherSnapshot.rainProbabilityMax}%</div>
                 </div>
               </div>
             </div>
           ) : (
             <div className="my-6 text-sm text-emerald-950/65 dark:text-emerald-100/65">
-              Loading live Open-Meteo weather...
+              {t.loadingWeather}
             </div>
           )}
 
@@ -294,7 +367,7 @@ export function DashboardHome() {
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">{t.quickModules}</h2>
           <span className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
-            5 Core AI &amp; Live Tools
+            {t.coreToolsBadge}
           </span>
         </div>
 
@@ -335,33 +408,33 @@ export function DashboardHome() {
               onClick={() => setActivePage('history')}
               className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
             >
-              View All History &rarr;
+              {t.viewAllHistory} &rarr;
             </button>
           </div>
 
           {isGuest ? (
             <div className="p-5 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/10 dark:border-emerald-200/10 text-sm text-emerald-950/75 dark:text-emerald-100/75">
-              Sign in with your farmer account to automatically save crop recommendations, leaf disease scans, and fertilizer plans across devices.
+              {t.guestActivityPrompt}
             </div>
           ) : cropHistory.length === 0 && diseaseHistory.length === 0 && fertilizerHistory.length === 0 ? (
             <div className="p-5 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/10 dark:border-emerald-200/10 text-sm text-emerald-950/75 dark:text-emerald-100/75">
-              No saved activity yet. Run your first Crop Recommendation or Leaf Disease Scan to see results here.
+              {t.noActivityPrompt}
             </div>
           ) : (
             <div className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
               {cropHistory.slice(0, 2).map((rec) => (
                 <div key={rec.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-semibold">Crop Recommendation: {rec.topCrop}</div>
+                    <div className="text-sm font-semibold">{t.cropRecPrefix}: {rec.topCrop}</div>
                     <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                      {rec.season} · {rec.soilType} · Suitability {rec.suitabilityScore}%
+                      {translateSeason(rec.season, language)} · {translateSoil(rec.soilType, language)} · {t.suitabilityLabel} {rec.suitabilityScore}%
                     </div>
                   </div>
                   <button
                     onClick={() => setActivePage('crops')}
                     className="text-xs font-medium text-[#15803d] dark:text-emerald-300 whitespace-nowrap"
                   >
-                    Open
+                    {t.open}
                   </button>
                 </div>
               ))}
@@ -369,24 +442,24 @@ export function DashboardHome() {
                 <div key={scan.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <div className="text-sm font-semibold">
-                      Leaf Scan: {scan.diseaseName} ({scan.status})
+                      {t.leafScanPrefix}: {scan.diseaseName} ({scan.status})
                     </div>
                     <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                      {scan.cropType || 'Crop sample'} · Confidence {scan.confidence}%
+                      {scan.cropType || t.cropLabel} · {t.confidenceLabel} {scan.confidence}%
                     </div>
                   </div>
                   <button
                     onClick={() => setActivePage('disease')}
                     className="text-xs font-medium text-[#15803d] dark:text-emerald-300 whitespace-nowrap"
                   >
-                    Review
+                    {t.review}
                   </button>
                 </div>
               ))}
               {fertilizerHistory.slice(0, 1).map((plan) => (
                 <div key={plan.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-semibold">Fertilizer Plan: {plan.crop}</div>
+                    <div className="text-sm font-semibold">{t.fertPlanPrefix}: {plan.crop}</div>
                     <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65 tabular-nums">
                       Urea {plan.ureaKg} kg · DAP {plan.dapKg} kg · MOP {plan.mopKg} kg
                     </div>
@@ -395,7 +468,7 @@ export function DashboardHome() {
                     onClick={() => setActivePage('fertilizer')}
                     className="text-xs font-medium text-[#15803d] dark:text-emerald-300 whitespace-nowrap"
                   >
-                    View
+                    {t.view}
                   </button>
                 </div>
               ))}
@@ -411,7 +484,7 @@ export function DashboardHome() {
               <Tractor className="w-4 h-4 text-[#15803d] dark:text-emerald-300 mb-1.5" />
               <div className="text-sm font-semibold">{t.myFarm}</div>
               <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60 tabular-nums">
-                {farms.length} {farms.length === 1 ? 'plot' : 'plots'}
+                {farms.length} {farms.length === 1 ? t.plotSingular : t.plotPlural}
               </div>
             </button>
 
@@ -421,7 +494,7 @@ export function DashboardHome() {
             >
               <Calculator className="w-4 h-4 text-[#15803d] dark:text-emerald-300 mb-1.5" />
               <div className="text-sm font-semibold">{t.profitCalc}</div>
-              <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">ROI &amp; Expenses</div>
+              <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">{t.roiAndExpenses}</div>
             </button>
 
             <button
@@ -430,7 +503,7 @@ export function DashboardHome() {
             >
               <Landmark className="w-4 h-4 text-[#15803d] dark:text-emerald-300 mb-1.5" />
               <div className="text-sm font-semibold">{t.schemes}</div>
-              <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">PM-KISAN &amp; PMFBY</div>
+              <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">{t.pmKisanPmfby}</div>
             </button>
           </div>
         </div>
@@ -443,7 +516,7 @@ export function DashboardHome() {
               {t.notifications}
               {unreadNotifs.length > 0 && (
                 <span className="text-xs font-mono tabular-nums text-[#15803d] dark:text-emerald-300">
-                  ({unreadNotifs.length} unread)
+                  ({unreadNotifs.length} {t.unreadLabel})
                 </span>
               )}
             </h2>
@@ -451,7 +524,7 @@ export function DashboardHome() {
               onClick={() => setActivePage('notifications')}
               className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
             >
-              Manage &rarr;
+              {t.manage} &rarr;
             </button>
           </div>
 
@@ -463,7 +536,7 @@ export function DashboardHome() {
               >
                 <div className="flex items-center justify-between text-xs text-emerald-950/60 dark:text-emerald-100/60 mb-1">
                   <span className="capitalize">{n.category}</span>
-                  <span>{n.dueDate || 'Reminder'}</span>
+                  <span>{n.dueDate || t.reminderLabel}</span>
                 </div>
                 <div className="text-sm font-semibold">{n.title}</div>
                 <p className="text-xs text-emerald-950/75 dark:text-emerald-100/75 mt-0.5">{n.message}</p>
@@ -476,7 +549,7 @@ export function DashboardHome() {
                 className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-[#163d28] border border-emerald-900/10 dark:border-emerald-200/10"
               >
                 <div className="text-xs text-[#15803d] dark:text-emerald-300 mb-1">
-                  Advisory · {art.cropTag || 'General'}
+                  {t.advisoryLabel} · {art.cropTag || 'General'}
                 </div>
                 <div className="text-sm font-semibold">{art.title}</div>
                 <p className="text-xs text-emerald-950/75 dark:text-emerald-100/75 mt-0.5">{art.summary}</p>
@@ -485,7 +558,7 @@ export function DashboardHome() {
 
             {notifications.length === 0 && knowledgeArticles.length === 0 && (
               <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] text-xs text-emerald-950/65 dark:text-emerald-100/65">
-                No active alerts. Visit Notifications to set irrigation, fertilizer, or harvest reminders.
+                {t.noActiveAlerts}
               </div>
             )}
           </div>
