@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Farmer account profile and preferences stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "mobile": { "type": "string", "maxLength": 20 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "farmLocation": { "type": "string", "maxLength": 120 },
+        "landArea": { "type": "number" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "bn"] },
+        "themePreference": { "type": "string", "enum": ["light", "dark", "system"] },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["farmer", "admin"] },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "weatherAlertsEnabled": { "type": "boolean" },
+        "priceAlertsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "preferredLanguage", "themePreference", "role", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 150 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "FarmPlot": {
+      "title": "FarmPlot",
+      "description": "Individual farm plot managed by a farmer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "landArea": { "type": "number" },
+        "areaUnit": { "type": "string", "enum": ["acres", "hectares", "bigha"] },
+        "soilType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "currentCrops": { "type": "string", "maxLength": 200 },
+        "sowingDate": { "type": "string", "maxLength": 30 },
+        "harvestDate": { "type": "string", "maxLength": 30 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "farmName", "landArea", "areaUnit", "soilType", "createdAt", "updatedAt"]
+    },
+    "CropRecommendationRecord": {
+      "title": "CropRecommendationRecord",
+      "description": "Saved AI and ML crop recommendation report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "soilType": { "type": "string", "maxLength": 60 },
+        "soilPh": { "type": "number" },
+        "nitrogen": { "type": "number" },
+        "phosphorus": { "type": "number" },
+        "potassium": { "type": "number" },
+        "temperature": { "type": "number" },
+        "humidity": { "type": "number" },
+        "rainfall": { "type": "number" },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "season": { "type": "string", "maxLength": 40 },
+        "landArea": { "type": "number" },
+        "topCrop": { "type": "string", "maxLength": 80 },
+        "suitabilityScore": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "recommendedCrops": { "type": "array" },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "topCrop", "suitabilityScore", "isFavorite", "createdAt"]
+    },
+    "DiseaseScanRecord": {
+      "title": "DiseaseScanRecord",
+      "description": "Saved crop leaf disease detection analysis.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cropType": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["healthy", "infected", "unclear"] },
+        "diseaseName": { "type": "string", "maxLength": 120 },
+        "confidence": { "type": "number" },
+        "severity": { "type": "string", "maxLength": 40 },
+        "symptoms": { "type": "array" },
+        "causes": { "type": "array" },
+        "organicTreatments": { "type": "array" },
+        "chemicalTreatments": { "type": "array" },
+        "prevention": { "type": "array" },
+        "careInstructions": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "status", "diseaseName", "confidence", "createdAt"]
+    },
+    "FertilizerPlanRecord": {
+      "title": "FertilizerPlanRecord",
+      "description": "Saved fertilizer dosage and schedule plan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "crop": { "type": "string", "maxLength": 80 },
+        "soilType": { "type": "string", "maxLength": 60 },
+        "landArea": { "type": "number" },
+        "soilPh": { "type": "number" },
+        "nitrogen": { "type": "number" },
+        "phosphorus": { "type": "number" },
+        "potassium": { "type": "number" },
+        "growthStage": { "type": "string", "maxLength": 60 },
+        "ureaKg": { "type": "number" },
+        "dapKg": { "type": "number" },
+        "mopKg": { "type": "number" },
+        "estimatedCostInr": { "type": "number" },
+        "organicOptions": { "type": "array" },
+        "scheduleNotes": { "type": "string", "maxLength": 2000 },
+        "safetyNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "crop", "landArea", "ureaKg", "dapKg", "mopKg", "createdAt"]
+    },
+    "ProfitCalculationRecord": {
+      "title": "ProfitCalculationRecord",
+      "description": "Saved farm profit and expense calculation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cropName": { "type": "string", "maxLength": 80 },
+        "landArea": { "type": "number" },
+        "seedsExpense": { "type": "number" },
+        "fertilizerExpense": { "type": "number" },
+        "labourExpense": { "type": "number" },
+        "irrigationExpense": { "type": "number" },
+        "otherExpense": { "type": "number" },
+        "estimatedProduction": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "totalInvestment": { "type": "number" },
+        "estimatedRevenue": { "type": "number" },
+        "netProfit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "cropName", "totalInvestment", "estimatedRevenue", "netProfit", "createdAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Farming reminder or weather/market alert for a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "category": { "type": "string", "enum": ["weather", "irrigation", "fertilizer", "harvest", "market", "system"] },
+        "dueDate": { "type": "string", "maxLength": 30 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "message", "category", "isRead", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "KrishiBot conversation message stored per user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["en", "hi", "bn"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "role", "text", "language", "createdAt"]
+    },
+    "MarketFavorite": {
+      "title": "MarketFavorite",
+      "description": "Saved favorite crop or agricultural market for price monitoring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["crop", "market"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "targetPrice": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "kind", "name", "createdAt"]
+    },
+    "KnowledgeArticle": {
+      "title": "KnowledgeArticle",
+      "description": "Admin-curated farming tip, crop guide, fertilizer note, or advisory alert.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["tip", "crop_guide", "fertilizer_guide", "alert"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "cropTag": { "type": "string", "maxLength": 60 },
+        "season": { "type": "string", "maxLength": 40 },
+        "authorEmail": { "type": "string", "maxLength": 150 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "summary", "content", "published", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Farmer support request sent to KrishiAI admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "maxLength": 150 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "subject", "message", "status", "createdAt"]
+    },
+    "AiUsageLog": {
+      "title": "AiUsageLog",
+      "description": "AI feature usage event for admin monitoring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "feature": { "type": "string", "enum": ["crop_ml", "disease_vision", "fertilizer_ai", "krishibot"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "feature", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private farmer profile and settings."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Verified administrator role assignments."
+    },
+    "/users/{userId}/farms/{farmId}": {
+      "schema": { "$ref": "#/entities/FarmPlot" },
+      "description": "Farmer's managed agricultural plots."
+    },
+    "/users/{userId}/cropRecommendations/{recId}": {
+      "schema": { "$ref": "#/entities/CropRecommendationRecord" },
+      "description": "Saved ML and AI crop recommendations."
+    },
+    "/users/{userId}/diseaseScans/{scanId}": {
+      "schema": { "$ref": "#/entities/DiseaseScanRecord" },
+      "description": "Saved crop disease scan analyses."
+    },
+    "/users/{userId}/fertilizerPlans/{planId}": {
+      "schema": { "$ref": "#/entities/FertilizerPlanRecord" },
+      "description": "Saved fertilizer recommendations and schedules."
+    },
+    "/users/{userId}/profitCalculations/{calcId}": {
+      "schema": { "$ref": "#/entities/ProfitCalculationRecord" },
+      "description": "Saved farm expense and profit calculations."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User farming alerts and reminders."
+    },
+    "/users/{userId}/chatMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "KrishiBot conversation history."
+    },
+    "/users/{userId}/marketFavorites/{favId}": {
+      "schema": { "$ref": "#/entities/MarketFavorite" },
+      "description": "Saved favorite crops and mandis."
+    },
+    "/knowledgeArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/KnowledgeArticle" },
+      "description": "Public farming tips and knowledge guides curated by admins."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User support tickets."
+    },
+    "/aiUsageLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AiUsageLog" },
+      "description": "AI feature usage analytics."
+    }
+  }
+}
