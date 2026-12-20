@@ -242,6 +242,12 @@ export async function checkIsAdmin(uid: string, email?: string | null, emailVeri
   }
 }
 
+const normalizeLang = (lang: unknown): LanguageCode =>
+  lang === 'hi' || lang === 'bn' ? lang : 'en';
+
+const normalizeTheme = (theme: unknown): ThemePreference =>
+  theme === 'light' || theme === 'dark' ? theme : 'system';
+
 export async function createOrSyncUserProfile(params: {
   uid: string;
   fullName: string;
@@ -263,7 +269,7 @@ export async function createOrSyncUserProfile(params: {
       return existing.data() as UserProfile;
     }
 
-    const isBootstrapAdmin = params.emailVerified && params.email === ADMIN_BOOTSTRAP_EMAIL;
+    const isBootstrapAdmin = Boolean(params.emailVerified && params.email === ADMIN_BOOTSTRAP_EMAIL);
     const payload = {
       uid: params.uid,
       fullName: clip(params.fullName || 'Farmer', 100) || 'Farmer',
@@ -272,9 +278,9 @@ export async function createOrSyncUserProfile(params: {
       state: clip(params.state, 80),
       district: clip(params.district, 80),
       farmLocation: clip(params.farmLocation, 120),
-      landArea: Number(params.landArea) || 0,
-      preferredLanguage: (params.preferredLanguage || 'en') as LanguageCode,
-      themePreference: (params.themePreference || 'system') as ThemePreference,
+      landArea: Math.max(0, Math.min(100000, Number(params.landArea) || 0)),
+      preferredLanguage: normalizeLang(params.preferredLanguage),
+      themePreference: normalizeTheme(params.themePreference),
       photoUrl: clip(params.photoUrl, 500),
       role: isBootstrapAdmin ? ('admin' as const) : ('farmer' as const),
       accountStatus: 'active' as const,
@@ -324,8 +330,8 @@ export async function updateUserProfile(
     if (updates.district !== undefined) clean.district = clip(updates.district, 80);
     if (updates.farmLocation !== undefined) clean.farmLocation = clip(updates.farmLocation, 120);
     if (updates.landArea !== undefined) clean.landArea = Math.max(0, Math.min(100000, Number(updates.landArea) || 0));
-    if (updates.preferredLanguage !== undefined) clean.preferredLanguage = updates.preferredLanguage;
-    if (updates.themePreference !== undefined) clean.themePreference = updates.themePreference;
+    if (updates.preferredLanguage !== undefined) clean.preferredLanguage = normalizeLang(updates.preferredLanguage);
+    if (updates.themePreference !== undefined) clean.themePreference = normalizeTheme(updates.themePreference);
     if (updates.photoUrl !== undefined) clean.photoUrl = clip(updates.photoUrl, 500);
     if (updates.notificationsEnabled !== undefined) clean.notificationsEnabled = Boolean(updates.notificationsEnabled);
     if (updates.weatherAlertsEnabled !== undefined) clean.weatherAlertsEnabled = Boolean(updates.weatherAlertsEnabled);
@@ -347,17 +353,22 @@ export async function deleteUserProfileDoc(uid: string): Promise<void> {
 }
 
 // Generic owner-scoped subcollection list helper (always includes where('ownerId', '==', uid) and limit)
-async function listUserSubcollection<T>(uid: string, subcol: string, maxItems = 40): Promise<T[]> {
+async function listUserSubcollection<T extends { createdAt?: Timestamp }>(
+  uid: string,
+  subcol: string,
+  maxItems = 40
+): Promise<T[]> {
   const path = `users/${uid}/${subcol}`;
   try {
     const q = query(
       collection(db, 'users', uid, subcol),
       where('ownerId', '==', uid),
-      orderBy('createdAt', 'desc'),
       limit(maxItems)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as T);
+    return snap.docs
+      .map((d) => d.data() as T)
+      .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
@@ -670,11 +681,12 @@ export async function listPublishedArticles(): Promise<KnowledgeArticleRecord[]>
     const q = query(
       collection(db, 'knowledgeArticles'),
       where('published', '==', true),
-      orderBy('createdAt', 'desc'),
       limit(25)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as KnowledgeArticleRecord);
+    return snap.docs
+      .map((d) => d.data() as KnowledgeArticleRecord)
+      .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }

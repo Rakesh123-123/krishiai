@@ -11,9 +11,13 @@ import {
   GeminiConfigError,
   GeminiRateLimitError,
   GeminiUnavailableError,
+  generateAiPdfReport,
   generateCropAgronomyInsights,
   generateFertilizerAiGuidance,
   isRateLimitError,
+  streamChatWithKrishiBot,
+  synthesizeKrishiBotSpeech,
+  transcribeFarmerAudio,
 } from './server/services/geminiClient.ts';
 import { fetchMandiMarketPrices } from './server/services/marketService.ts';
 import { fetchLiveWeather } from './server/services/weatherService.ts';
@@ -184,8 +188,9 @@ app.get('/api/weather', async (req, res) => {
     const query = typeof req.query.q === 'string' ? req.query.q : undefined;
     const lat = req.query.lat !== undefined ? Number(req.query.lat) : undefined;
     const lon = req.query.lon !== undefined ? Number(req.query.lon) : undefined;
+    const lang = typeof req.query.lang === 'string' ? req.query.lang : 'en';
 
-    const weather = await fetchLiveWeather({ query, lat, lon });
+    const weather = await fetchLiveWeather({ query, lat, lon, lang });
     return res.json(weather);
   } catch (err) {
     console.error('Weather error:', err);
@@ -353,12 +358,22 @@ app.get('/api/market/prices', async (req, res) => {
   }
 });
 
-// 6. KrishiBot AI Conversation Endpoint
+function parseOptionalImageDataUrl(imageDataUrl: unknown): { base64Data: string; mimeType: string } | undefined {
+  if (typeof imageDataUrl !== 'string' || !imageDataUrl.startsWith('data:image/')) return undefined;
+  const match = imageDataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+  if (!match) return undefined;
+  const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+  return { mimeType, base64Data: match[2] };
+}
+
+// 6. KrishiBot AI Conversation Endpoint (Multimodal + Search + PDF Report Tool)
 app.post('/api/krishibot/chat', async (req, res) => {
   try {
-    const { message, history, language, appContext } = req.body || {};
-    if (typeof message !== 'string' || !message.trim() || message.length > 2000) {
-      return res.status(400).json({ error: 'Please enter a valid farming question (max 2000 characters).' });
+    const { message, history, language, appContext, imageDataUrl, enableSearch, deepMode } = req.body || {};
+    const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+    const image = parseOptionalImageDataUrl(imageDataUrl);
+    if ((!trimmedMessage && !image) || trimmedMessage.length > 3000) {
+      return res.status(400).json({ error: 'Please enter a valid farming question (max 3000 characters).' });
     }
 
     const validLang = language === 'hi' || language === 'bn' ? language : 'en';
@@ -370,17 +385,20 @@ app.post('/api/krishibot/chat', async (req, res) => {
               (h.role === 'user' || h.role === 'assistant') &&
               typeof h.text === 'string'
           )
-          .slice(-8)
+          .slice(-10)
       : [];
 
-    const reply = await chatWithKrishiBot({
-      message: message.trim(),
+    const result = await chatWithKrishiBot({
+      message: trimmedMessage || 'Please analyze this crop image and give practical advice.',
       history: cleanHistory,
       language: validLang,
+      image,
+      enableSearch: typeof enableSearch === 'boolean' ? enableSearch : undefined,
+      deepMode: Boolean(deepMode),
       appContext: typeof appContext === 'object' && appContext !== null ? appContext : {},
     });
 
-    return res.json({ reply });
+    return res.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'KrishiBot could not respond right now.';
     if (err instanceof GeminiRateLimitError || isRateLimitError(err)) {
@@ -399,6 +417,183 @@ app.post('/api/krishibot/chat', async (req, res) => {
       return res.status(503).json({ error: message, code: err.code });
     }
     console.error(`KrishiBot error: ${message}`);
+    return res.status(500).json({ error: message });
+  }
+});
+
+// 6b. KrishiBot Streaming SSE Endpoint
+app.post('/api/krishibot/chat/stream', async (req, res) => {
+  const { message, history, language, appContext, imageDataUrl, enableSearch, deepMode } = req.body || {};
+  const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+  const image = parseOptionalImageDataUrl(imageDataUrl);
+  if ((!trimmedMessage && !image) || trimmedMessage.length > 3000) {
+    return res.status(400).json({ error: 'Please enter a valid farming question (max 3000 characters).' });
+  }
+
+  const validLang = language === 'hi' || language === 'bn' ? language : 'en';
+  const cleanHistory = Array.isArray(history)
+    ? history
+        .filter(
+          (h) =>
+            h &&
+            (h.role === 'user' || h.role === 'assistant') &&
+            typeof h.text === 'string'
+        )
+        .slice(-10)
+    : [];
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  let clientClosed = false;
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientClosed = true;
+    }
+  });
+
+  try {
+    for await (const evt of streamChatWithKrishiBot({
+      message: trimmedMessage || 'Please analyze this crop image and give practical advice.',
+      history: cleanHistory,
+      language: validLang,
+      image,
+      enableSearch: typeof enableSearch === 'boolean' ? enableSearch : undefined,
+      deepMode: Boolean(deepMode),
+      appContext: typeof appContext === 'object' && appContext !== null ? appContext : {},
+    })) {
+      if (clientClosed) break;
+      if (evt.type === 'delta') {
+        res.write(`data: ${JSON.stringify({ delta: evt.delta })}\n\n`);
+      } else if (evt.type === 'status') {
+        res.write(`data: ${JSON.stringify({ status: evt.status })}\n\n`);
+      } else if (evt.type === 'sources') {
+        res.write(`data: ${JSON.stringify({ sources: evt.sources })}\n\n`);
+      } else if (evt.type === 'report') {
+        res.write(`data: ${JSON.stringify({ report: evt.report })}\n\n`);
+      }
+    }
+    if (!clientClosed) {
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    }
+  } catch (err) {
+    if (!clientClosed) {
+      const msg = err instanceof Error ? err.message : 'KrishiBot could not respond right now.';
+      const code =
+        err instanceof GeminiRateLimitError || isRateLimitError(err)
+          ? 'RATE_LIMIT'
+          : err instanceof GeminiConfigError || err instanceof GeminiUnavailableError
+          ? err.code
+          : 'ERROR';
+      res.write(`data: ${JSON.stringify({ error: msg, code })}\n\n`);
+    }
+  } finally {
+    res.end();
+  }
+});
+
+// 6c. KrishiBot Realistic Neural TTS Endpoint (Multi-Voice)
+app.post('/api/krishibot/tts', async (req, res) => {
+  try {
+    const { text, language, voice } = req.body || {};
+    if (typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'Text is required for speech playback.' });
+    }
+    const validLang = language === 'hi' || language === 'bn' ? language : 'en';
+    const audio = await synthesizeKrishiBotSpeech({
+      text: text.slice(0, 4000),
+      language: validLang,
+      voice: typeof voice === 'string' ? voice : undefined,
+    });
+    return res.json(audio);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Voice synthesis unavailable.';
+    if (err instanceof GeminiRateLimitError || isRateLimitError(err)) {
+      return res.status(429).json({ error: message, code: 'RATE_LIMIT' });
+    }
+    if (err instanceof GeminiConfigError || err instanceof GeminiUnavailableError) {
+      return res.status(503).json({ error: message, code: err.code });
+    }
+    console.error(`KrishiBot TTS error: ${message}`);
+    return res.status(500).json({ error: message });
+  }
+});
+
+// 6d. KrishiBot Server-Side Voice Transcription (gemini-3.5-transcribe)
+app.post('/api/krishibot/transcribe', async (req, res) => {
+  try {
+    const { audioDataUrl, language } = req.body || {};
+    if (typeof audioDataUrl !== 'string' || !audioDataUrl.startsWith('data:audio/')) {
+      return res.status(400).json({ error: 'Valid audio recording is required for transcription.' });
+    }
+    const match = audioDataUrl.match(/^data:(audio\/[a-z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i);
+    if (!match) {
+      return res.status(400).json({ error: 'Unsupported audio recording format.' });
+    }
+    const rawMime = match[1].toLowerCase();
+    const mimeType =
+      rawMime === 'audio/x-m4a'
+        ? 'audio/mp4'
+        : rawMime === 'audio/wave' || rawMime === 'audio/x-wav'
+        ? 'audio/wav'
+        : rawMime;
+    const base64Data = match[2];
+    const validLang = language === 'hi' || language === 'bn' ? language : 'en';
+
+    const result = await transcribeFarmerAudio({
+      base64Data,
+      mimeType,
+      language: validLang,
+    });
+    return res.json(result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Voice transcription failed.';
+    if (err instanceof GeminiRateLimitError || isRateLimitError(err)) {
+      return res.status(429).json({ error: message, code: 'RATE_LIMIT' });
+    }
+    if (err instanceof GeminiConfigError || err instanceof GeminiUnavailableError) {
+      return res.status(503).json({ error: message, code: err.code });
+    }
+    console.error(`KrishiBot transcribe error: ${message}`);
+    return res.status(500).json({ error: message });
+  }
+});
+
+// 6e. KrishiBot Dedicated AI PDF Report Builder
+app.post('/api/krishibot/report', async (req, res) => {
+  try {
+    const { topic, history, language, appContext } = req.body || {};
+    const validLang = language === 'hi' || language === 'bn' ? language : 'en';
+    const cleanHistory = Array.isArray(history)
+      ? history
+          .filter(
+            (h) =>
+              h &&
+              (h.role === 'user' || h.role === 'assistant') &&
+              typeof h.text === 'string'
+          )
+          .slice(-12)
+      : [];
+
+    const report = await generateAiPdfReport({
+      topic: typeof topic === 'string' ? topic.trim().slice(0, 300) : undefined,
+      conversation: cleanHistory,
+      language: validLang,
+      appContext: typeof appContext === 'object' && appContext !== null ? appContext : {},
+    });
+    return res.json({ report });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Could not build AI report right now.';
+    if (err instanceof GeminiRateLimitError || isRateLimitError(err)) {
+      return res.status(429).json({ error: message, code: 'RATE_LIMIT' });
+    }
+    if (err instanceof GeminiConfigError || err instanceof GeminiUnavailableError) {
+      return res.status(503).json({ error: message, code: err.code });
+    }
+    console.error(`KrishiBot report error: ${message}`);
     return res.status(500).json({ error: message });
   }
 });

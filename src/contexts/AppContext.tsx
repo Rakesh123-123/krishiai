@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import {
@@ -68,14 +68,15 @@ interface AppContextValue {
   authReady: boolean;
   firebaseUser: User | null;
   isGuest: boolean;
+  guestName: string;
   userProfile: UserProfile | null;
   isAdmin: boolean;
   activePage: NavPage;
   setActivePage: (page: NavPage) => void;
-  enterGuestMode: () => void;
+  enterGuestMode: (name?: string) => void;
   exitGuestMode: () => void;
   logoutUser: () => Promise<void>;
-  refreshUserData: () => Promise<void>;
+  refreshUserData: (includeProfile?: boolean) => Promise<void>;
 
   themeMode: ThemePreference;
   resolvedTheme: 'light' | 'dark';
@@ -110,24 +111,32 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function normalizeLang(value: string | null | undefined): LanguageCode {
+  return value === 'hi' || value === 'bn' ? value : 'en';
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem('krishiai_guest') === '1');
+  const [guestName, setGuestName] = useState(() => localStorage.getItem('krishiai_guest_name') || '');
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
 
-  const [themeMode, setThemeModeState] = useState<ThemePreference>(
-    () => (localStorage.getItem('krishiai_theme') as ThemePreference) || 'system'
-  );
+  const [themeMode, setThemeModeState] = useState<ThemePreference>(() => {
+    const stored = localStorage.getItem('krishiai_theme');
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+  });
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
   );
 
-  const [language, setLanguageState] = useState<LanguageCode>(
-    () => (localStorage.getItem('krishiai_lang') as LanguageCode) || 'en'
+  const [language, setLanguageState] = useState<LanguageCode>(() =>
+    normalizeLang(localStorage.getItem('krishiai_lang'))
   );
+  const languageRef = useRef<LanguageCode>(language);
+  languageRef.current = language;
 
   const [farms, setFarms] = useState<FarmPlot[]>([]);
   const [cropHistory, setCropHistory] = useState<CropRecommendationRecord[]>([]);
@@ -195,6 +204,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [resolvedTheme]);
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   const setThemeMode = useCallback(
     (mode: ThemePreference) => {
       setThemeModeState(mode);
@@ -208,20 +221,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = useCallback(
     (lang: LanguageCode) => {
-      setLanguageState(lang);
-      localStorage.setItem('krishiai_lang', lang);
+      const normalized = normalizeLang(lang);
+      setLanguageState(normalized);
+      languageRef.current = normalized;
+      localStorage.setItem('krishiai_lang', normalized);
       if (firebaseUser) {
-        updateUserProfile(firebaseUser.uid, { preferredLanguage: lang }).catch(() => {});
+        updateUserProfile(firebaseUser.uid, { preferredLanguage: normalized }).catch(() => {});
       }
     },
     [firebaseUser]
   );
 
+  const weatherSnapshotRef = useRef<LiveWeatherSnapshot | null>(null);
+  weatherSnapshotRef.current = weatherSnapshot;
+
   const refreshWeatherForLocation = useCallback(
     async (query?: string, persist = false): Promise<boolean> => {
       try {
         const target = query?.trim() || 'Kolkata';
-        const res = await fetch(`/api/weather?q=${encodeURIComponent(target)}`);
+        const lang = languageRef.current;
+        const res = await fetch(`/api/weather?q=${encodeURIComponent(target)}&lang=${lang}`);
         if (!res.ok) return false;
         const data = await res.json();
         setWeatherSnapshot(
@@ -251,7 +270,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshWeatherByCoords = useCallback(
     async (lat: number, lon: number, persist = true): Promise<boolean> => {
       try {
-        const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
+        const lang = languageRef.current;
+        const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}&lang=${lang}`);
         if (!res.ok) return false;
         const data = await res.json();
         setWeatherSnapshot(
@@ -277,62 +297,94 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [setWeatherSnapshot]
   );
 
+  // Refresh localized weather summary whenever the user switches language (server cache makes this instant)
+  const prevLangRef = useRef<LanguageCode>(language);
+  useEffect(() => {
+    if (prevLangRef.current === language) return;
+    prevLangRef.current = language;
+    const snap = weatherSnapshotRef.current;
+    if (!snap) return;
+    if (snap.query) {
+      refreshWeatherForLocation(snap.query, false);
+    } else if (snap.latitude !== undefined && snap.longitude !== undefined) {
+      refreshWeatherByCoords(snap.latitude, snap.longitude, false);
+    }
+  }, [language, refreshWeatherByCoords, refreshWeatherForLocation]);
+
+  const loadCollections = useCallback(async (uid: string) => {
+    const [
+      userFarms,
+      recs,
+      scans,
+      ferts,
+      profits,
+      notifs,
+      chats,
+      favs,
+      articles,
+    ] = await Promise.all([
+      listFarms(uid).catch(() => []),
+      listCropRecommendations(uid).catch(() => []),
+      listDiseaseScans(uid).catch(() => []),
+      listFertilizerPlans(uid).catch(() => []),
+      listProfitCalculations(uid).catch(() => []),
+      listNotifications(uid).catch(() => []),
+      listChatMessages(uid).catch(() => []),
+      listMarketFavorites(uid).catch(() => []),
+      listPublishedArticles().catch(() => []),
+    ]);
+
+    setFarms(userFarms);
+    setCropHistory(recs);
+    setDiseaseHistory(scans);
+    setFertilizerHistory(ferts);
+    setProfitHistory(profits);
+    setNotifications(notifs);
+    setChatMessages(chats);
+    setMarketFavorites(favs);
+    setKnowledgeArticles(articles);
+  }, []);
+
   const loadUserRecords = useCallback(async (user: User) => {
     try {
-      const profile = await createOrSyncUserProfile({
-        uid: user.uid,
-        fullName: user.displayName || user.email?.split('@')[0] || 'Farmer',
-        email: user.email || '',
-        photoUrl: user.photoURL || '',
-        emailVerified: user.emailVerified,
-        preferredLanguage: (localStorage.getItem('krishiai_lang') as LanguageCode) || 'en',
-        themePreference: (localStorage.getItem('krishiai_theme') as ThemePreference) || 'system',
-      });
-      setUserProfile(profile);
+      const storedLangRaw = localStorage.getItem('krishiai_lang');
+      const storedThemeRaw = localStorage.getItem('krishiai_theme');
+      const localLang = normalizeLang(storedLangRaw);
+      const localTheme: ThemePreference =
+        storedThemeRaw === 'light' || storedThemeRaw === 'dark' || storedThemeRaw === 'system'
+          ? storedThemeRaw
+          : 'system';
 
-      if (profile.preferredLanguage) {
-        setLanguageState(profile.preferredLanguage);
-        localStorage.setItem('krishiai_lang', profile.preferredLanguage);
+      const [profile, adminStatus] = await Promise.all([
+        createOrSyncUserProfile({
+          uid: user.uid,
+          fullName: user.displayName || user.email?.split('@')[0] || 'Farmer',
+          email: user.email || '',
+          photoUrl: user.photoURL || '',
+          emailVerified: user.emailVerified,
+          preferredLanguage: localLang,
+          themePreference: localTheme,
+        }),
+        checkIsAdmin(user.uid, user.email, user.emailVerified).catch(() => false),
+        loadCollections(user.uid),
+      ]);
+      setUserProfile(profile);
+      setIsAdmin(adminStatus || profile.role === 'admin');
+
+      // Respect an explicit local choice; only adopt Firestore language when none was saved locally
+      if (!storedLangRaw && profile.preferredLanguage) {
+        const syncedLang = normalizeLang(profile.preferredLanguage);
+        setLanguageState(syncedLang);
+        languageRef.current = syncedLang;
+        localStorage.setItem('krishiai_lang', syncedLang);
+      } else if (storedLangRaw && profile.preferredLanguage !== localLang) {
+        updateUserProfile(user.uid, { preferredLanguage: localLang }).catch(() => {});
       }
-      if (profile.themePreference) {
+
+      if (!storedThemeRaw && profile.themePreference) {
         setThemeModeState(profile.themePreference);
         localStorage.setItem('krishiai_theme', profile.themePreference);
       }
-
-      const adminStatus = await checkIsAdmin(user.uid, user.email, user.emailVerified);
-      setIsAdmin(adminStatus || profile.role === 'admin');
-
-      const [
-        userFarms,
-        recs,
-        scans,
-        ferts,
-        profits,
-        notifs,
-        chats,
-        favs,
-        articles,
-      ] = await Promise.all([
-        listFarms(user.uid).catch(() => []),
-        listCropRecommendations(user.uid).catch(() => []),
-        listDiseaseScans(user.uid).catch(() => []),
-        listFertilizerPlans(user.uid).catch(() => []),
-        listProfitCalculations(user.uid).catch(() => []),
-        listNotifications(user.uid).catch(() => []),
-        listChatMessages(user.uid).catch(() => []),
-        listMarketFavorites(user.uid).catch(() => []),
-        listPublishedArticles().catch(() => []),
-      ]);
-
-      setFarms(userFarms);
-      setCropHistory(recs);
-      setDiseaseHistory(scans);
-      setFertilizerHistory(ferts);
-      setProfitHistory(profits);
-      setNotifications(notifs);
-      setChatMessages(chats);
-      setMarketFavorites(favs);
-      setKnowledgeArticles(articles);
 
       let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
       try {
@@ -353,59 +405,93 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.error('Error loading user data:', err);
     }
-  }, [refreshWeatherByCoords, refreshWeatherForLocation]);
+  }, [loadCollections, refreshWeatherByCoords, refreshWeatherForLocation]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      if (user) {
-        setIsGuest(false);
-        localStorage.removeItem('krishiai_guest');
-        await loadUserRecords(user);
-      } else {
-        setUserProfile(null);
-        setIsAdmin(false);
-        setFarms([]);
-        setCropHistory([]);
-        setDiseaseHistory([]);
-        setFertilizerHistory([]);
-        setProfitHistory([]);
-        setNotifications([]);
-        setChatMessages([]);
-        setMarketFavorites([]);
-        listPublishedArticles()
-          .then(setKnowledgeArticles)
-          .catch(() => setKnowledgeArticles([]));
-        let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
-        try {
-          const raw = localStorage.getItem('krishiai_weather_place');
-          if (raw) savedPlace = JSON.parse(raw);
-        } catch {
-          savedPlace = null;
-        }
-        if (savedPlace?.lat !== undefined && savedPlace?.lon !== undefined) {
-          refreshWeatherByCoords(savedPlace.lat, savedPlace.lon, false);
+      try {
+        setFirebaseUser(user);
+        if (user) {
+          setIsGuest(false);
+          setGuestName('');
+          localStorage.removeItem('krishiai_guest');
+          localStorage.removeItem('krishiai_guest_name');
+          await loadUserRecords(user);
         } else {
-          refreshWeatherForLocation(savedPlace?.query || 'New Delhi', false);
+          setUserProfile(null);
+          setIsAdmin(false);
+          setFarms([]);
+          setCropHistory([]);
+          setDiseaseHistory([]);
+          setFertilizerHistory([]);
+          setProfitHistory([]);
+          setNotifications([]);
+          setChatMessages([]);
+          setMarketFavorites([]);
+          listPublishedArticles()
+            .then(setKnowledgeArticles)
+            .catch(() => setKnowledgeArticles([]));
+          let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
+          try {
+            const raw = localStorage.getItem('krishiai_weather_place');
+            if (raw) savedPlace = JSON.parse(raw);
+          } catch {
+            savedPlace = null;
+          }
+          if (savedPlace?.lat !== undefined && savedPlace?.lon !== undefined) {
+            refreshWeatherByCoords(savedPlace.lat, savedPlace.lon, false);
+          } else {
+            refreshWeatherForLocation(savedPlace?.query || 'New Delhi', false);
+          }
         }
+      } finally {
+        setAuthReady(true);
       }
-      setAuthReady(true);
     });
     return () => unsub();
   }, [loadUserRecords, refreshWeatherByCoords, refreshWeatherForLocation]);
 
-  const refreshUserData = useCallback(async () => {
+  const refreshUserData = useCallback(async (includeProfile = false) => {
     if (firebaseUser) {
-      await loadUserRecords(firebaseUser);
+      if (includeProfile) {
+        const storedLang = normalizeLang(localStorage.getItem('krishiai_lang'));
+        const storedThemeRaw = localStorage.getItem('krishiai_theme');
+        const storedTheme: ThemePreference =
+          storedThemeRaw === 'light' || storedThemeRaw === 'dark' || storedThemeRaw === 'system'
+            ? storedThemeRaw
+            : 'system';
+        const [profile] = await Promise.all([
+          createOrSyncUserProfile({
+            uid: firebaseUser.uid,
+            fullName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Farmer',
+            email: firebaseUser.email || '',
+            photoUrl: firebaseUser.photoURL || '',
+            emailVerified: firebaseUser.emailVerified,
+            preferredLanguage: storedLang,
+            themePreference: storedTheme,
+          }).catch(() => null),
+          loadCollections(firebaseUser.uid),
+        ]);
+        if (profile) setUserProfile(profile);
+      } else {
+        await loadCollections(firebaseUser.uid);
+      }
     } else {
       const articles = await listPublishedArticles().catch(() => []);
       setKnowledgeArticles(articles);
     }
-  }, [firebaseUser, loadUserRecords]);
+  }, [firebaseUser, loadCollections]);
 
-  const enterGuestMode = useCallback(() => {
+  const enterGuestMode = useCallback((name?: string) => {
+    const cleanName = (name || '').trim().slice(0, 60);
     setIsGuest(true);
+    setGuestName(cleanName);
     localStorage.setItem('krishiai_guest', '1');
+    if (cleanName) {
+      localStorage.setItem('krishiai_guest_name', cleanName);
+    } else {
+      localStorage.removeItem('krishiai_guest_name');
+    }
     setActivePage('dashboard');
     let savedPlace: { query?: string; lat?: number; lon?: number } | null = null;
     try {
@@ -419,23 +505,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else {
       refreshWeatherForLocation(savedPlace?.query || 'New Delhi', false);
     }
-    notify('info', 'Continuing as Guest with limited read/calculator access.');
+    const lang = languageRef.current;
+    notify(
+      'success',
+      cleanName
+        ? lang === 'hi'
+          ? `नमस्ते ${cleanName}! स्वागत है।`
+          : lang === 'bn'
+          ? `নমস্কার ${cleanName}! স্বাগতম।`
+          : `Welcome, ${cleanName}!`
+        : lang === 'hi'
+        ? 'स्वागत है! आप अतिथि के रूप में जुड़े हैं।'
+        : lang === 'bn'
+        ? 'স্বাগতম! আপনি অতিথি হিসেবে প্রবেশ করেছেন।'
+        : 'Welcome! Continuing in simple mode.'
+    );
   }, [notify, refreshWeatherByCoords, refreshWeatherForLocation]);
 
   const exitGuestMode = useCallback(() => {
     setIsGuest(false);
+    setGuestName('');
     localStorage.removeItem('krishiai_guest');
+    localStorage.removeItem('krishiai_guest_name');
   }, []);
 
   const logoutUser = useCallback(async () => {
     await signOut(auth);
     setIsGuest(false);
+    setGuestName('');
     localStorage.removeItem('krishiai_guest');
+    localStorage.removeItem('krishiai_guest_name');
     setActivePage('dashboard');
     notify('success', 'Logged out securely.');
   }, [notify]);
 
-  const t = useMemo(() => TRANSLATIONS[language], [language]);
+  const t = useMemo(() => TRANSLATIONS[language] || TRANSLATIONS.en, [language]);
 
   return (
     <AppContext.Provider
@@ -443,6 +547,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         authReady,
         firebaseUser,
         isGuest,
+        guestName,
         userProfile,
         isAdmin,
         activePage,

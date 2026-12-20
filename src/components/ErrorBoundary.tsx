@@ -23,8 +23,8 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-[#f7faf7] dark:bg-[#071a10] text-[#0d2818] dark:text-[#f2faf5]">
-          <div className="max-w-lg w-full rounded-2xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 p-8 shadow-sm">
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#E9EFE6] dark:bg-[#1A241C] text-[#26362A] dark:text-[#EEF3EC]">
+          <div className="max-w-lg w-full rounded-2xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/15 dark:border-emerald-200/15 p-8 shadow-sm">
             <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-3">
               <AlertTriangle className="w-6 h-6 shrink-0" />
               <h2 className="text-xl font-semibold">Something went wrong</h2>
@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-medium transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               Reload KrishiAI

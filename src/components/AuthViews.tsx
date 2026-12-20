@@ -1,731 +1,282 @@
 import React, { useState } from 'react';
 import {
   browserLocalPersistence,
-  browserSessionPersistence,
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  sendPasswordResetEmail,
   setPersistence,
-  signInWithEmailAndPassword,
   signInWithPopup,
-  updateProfile,
 } from 'firebase/auth';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Info,
-  Leaf,
-  Loader2,
-  Lock,
-  Mail,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  Sun,
-  Moon,
-  User as UserIcon,
-} from 'lucide-react';
+import { ArrowRight, Loader2, Moon, Sun, User as UserIcon } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { BrandLogo } from './BrandLogo';
 import { auth, googleProvider } from '../lib/firebase';
 import { createOrSyncUserProfile } from '../lib/firestoreService';
 import type { LanguageCode } from '../lib/i18n';
-import { INDIAN_STATES_DISTRICTS } from '../lib/indianAgroData';
+import { BrandLogo } from './BrandLogo';
 
-type AuthScreen = 'welcome' | 'login' | 'signup' | 'forgot';
+function GoogleIcon() {
+  return (
+    <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
+const LOGIN_COPY: Record<
+  LanguageCode,
+  {
+    subtitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    nameButton: string;
+    nameRequired: string;
+    orText: string;
+    googleButton: string;
+    saveHint: string;
+    popupClosed: string;
+    popupBlocked: string;
+    networkError: string;
+    genericError: string;
+    googleSuccess: string;
+  }
+> = {
+  en: {
+    subtitle: 'Smart Farming, Better Future',
+    nameLabel: 'Enter your name',
+    namePlaceholder: 'Example: Ramesh',
+    nameButton: 'Start with Name',
+    nameRequired: 'Please type your name to enter.',
+    orText: 'or',
+    googleButton: 'Continue with Google',
+    saveHint: 'Sign in with Google to save your farm records online.',
+    popupClosed: 'Google sign-in was cancelled. Tap again to try.',
+    popupBlocked: 'Popup was blocked. Please use your name above to start.',
+    networkError: 'No internet connection. Please check and try again.',
+    genericError: 'Could not sign in right now. Please try using your name.',
+    googleSuccess: 'Signed in with Google!',
+  },
+  hi: {
+    subtitle: 'स्मार्ट खेती, बेहतर भविष्य',
+    nameLabel: 'अपना नाम लिखें',
+    namePlaceholder: 'जैसे: रमेश',
+    nameButton: 'नाम से शुरू करें',
+    nameRequired: 'आगे बढ़ने के लिए कृपया अपना नाम लिखें।',
+    orText: 'या',
+    googleButton: 'Google से लॉगिन करें',
+    saveHint: 'अपना खेती रिकॉर्ड ऑनलाइन सहेजने के लिए Google से लॉगिन करें।',
+    popupClosed: 'Google लॉगिन बंद हो गया। फिर से बटन दबाएँ।',
+    popupBlocked: 'पॉपअप रुक गया। ऊपर अपना नाम लिखकर शुरू करें।',
+    networkError: 'इंटरनेट कनेक्शन नहीं है। जांच कर फिर कोशिश करें।',
+    genericError: 'अभी लॉगिन नहीं हो सका। कृपया अपना नाम लिखकर शुरू करें।',
+    googleSuccess: 'Google से लॉगिन हो गया!',
+  },
+  bn: {
+    subtitle: 'স্মার্ট চাষ, সুন্দর ভবিষ্যৎ',
+    nameLabel: 'আপনার নাম লিখুন',
+    namePlaceholder: 'যেমন: রমেশ',
+    nameButton: 'নাম দিয়ে শুরু করুন',
+    nameRequired: 'এগিয়ে যেতে অনুগ্রহ করে আপনার নাম লিখুন।',
+    orText: 'অথবা',
+    googleButton: 'Google দিয়ে লগইন করুন',
+    saveHint: 'আপনার চাষের তথ্য অনলাইনে সেভ করতে Google দিয়ে লগইন করুন।',
+    popupClosed: 'Google লগইন বন্ধ হয়েছে। আবার চেষ্টা করুন।',
+    popupBlocked: 'পপআপ বন্ধ আছে। উপরে আপনার নাম লিখে শুরু করুন।',
+    networkError: 'ইন্টারনেট সংযোগ নেই। পরীক্ষা করে আবার চেষ্টা করুন।',
+    genericError: 'এখন লগইন করা যাচ্ছে না। আপনার নাম লিখে শুরু করুন।',
+    googleSuccess: 'Google দিয়ে লগইন হয়েছে!',
+  },
+};
 
 export function AuthViews() {
-  const { enterGuestMode, language, setLanguage, resolvedTheme, setThemeMode, t, notify } = useApp();
-  const [screen, setScreen] = useState<AuthScreen>('welcome');
-  const [loading, setLoading] = useState(false);
+  const {
+    enterGuestMode,
+    language,
+    setLanguage,
+    resolvedTheme,
+    setThemeMode,
+    notify,
+  } = useApp();
+
+  const copy = LOGIN_COPY[language] || LOGIN_COPY.en;
+  const [farmerName, setFarmerName] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [providerSetupHelp, setProviderSetupHelp] = useState(false);
 
-  // Login state
-  const [loginIdentifier, setLoginIdentifier] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [showLoginPass, setShowLoginPass] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
-
-  // Signup state
-  const [fullName, setFullName] = useState('');
-  const [mobile, setMobile] = useState('');
-  const [signupEmail, setSignupEmail] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showSignupPass, setShowSignupPass] = useState(false);
-  const [stateName, setStateName] = useState('West Bengal');
-  const [districtName, setDistrictName] = useState('Hooghly');
-  const [prefLang, setPrefLang] = useState<LanguageCode>(language);
-  const [farmLocation, setFarmLocation] = useState('');
-  const [landArea, setLandArea] = useState('');
-
-  // Forgot password state
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetSent, setResetSent] = useState(false);
+  const handleNameLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    const trimmed = farmerName.trim();
+    if (!trimmed) {
+      setErrorMsg(copy.nameRequired);
+      return;
+    }
+    enterGuestMode(trimmed);
+  };
 
   const handleGoogleSignIn = async () => {
+    if (googleLoading) return;
     setErrorMsg('');
-    setProviderSetupHelp(false);
-    setLoading(true);
+    setGoogleLoading(true);
     try {
-      await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
       const cred = await signInWithPopup(auth, googleProvider);
       await createOrSyncUserProfile({
         uid: cred.user.uid,
-        fullName: cred.user.displayName || 'Farmer',
+        fullName: cred.user.displayName || cred.user.email?.split('@')[0] || 'Farmer',
         email: cred.user.email || '',
         photoUrl: cred.user.photoURL || '',
         emailVerified: cred.user.emailVerified,
         preferredLanguage: language,
-      });
-      notify('success', 'Signed in with Google successfully.');
+      }).catch(() => {});
+      notify('success', copy.googleSuccess);
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-closed-by-user') {
-        setErrorMsg('Google sign-in popup was closed before completing.');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setErrorMsg(copy.popupClosed);
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg(copy.popupBlocked);
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg(copy.networkError);
       } else {
-        setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
+        setErrorMsg(copy.genericError);
       }
     } finally {
-      setLoading(false);
+      setGoogleLoading(false);
     }
   };
-
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    setProviderSetupHelp(false);
-
-    const identifier = loginIdentifier.trim();
-    if (!identifier || !loginPassword) {
-      setErrorMsg('Please enter your email address and password.');
-      return;
-    }
-    if (!identifier.includes('@')) {
-      setErrorMsg(
-        'Mobile-only sign-in requires SMS OTP setup in Firebase Console. Please enter your registered email address or use Google Login.'
-      );
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-      await signInWithEmailAndPassword(auth, identifier, loginPassword);
-      notify('success', 'Welcome back to KrishiAI.');
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/operation-not-allowed') {
-        setProviderSetupHelp(true);
-        setErrorMsg(
-          'Email/Password sign-in is not yet enabled in Firebase Console for this project. Use Google Login below or enable Email/Password in Firebase Authentication.'
-        );
-      } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-        setErrorMsg('Invalid email or password. Please check your credentials or reset your password.');
-      } else {
-        setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    setProviderSetupHelp(false);
-
-    if (!fullName.trim() || !signupEmail.trim() || !mobile.trim()) {
-      setErrorMsg('Full name, mobile number, and email address are required.');
-      return;
-    }
-    if (!/^[6-9]\d{9}$/.test(mobile.replace(/\D/g, '').slice(-10))) {
-      setErrorMsg('Please enter a valid 10-digit Indian mobile number.');
-      return;
-    }
-    if (signupPassword.length < 6) {
-      setErrorMsg('Password must be at least 6 characters long.');
-      return;
-    }
-    if (signupPassword !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, signupEmail.trim(), signupPassword);
-      await updateProfile(cred.user, { displayName: fullName.trim() });
-      await createOrSyncUserProfile({
-        uid: cred.user.uid,
-        fullName: fullName.trim(),
-        email: signupEmail.trim(),
-        mobile: mobile.trim(),
-        state: stateName,
-        district: districtName,
-        farmLocation: farmLocation.trim() || `${districtName}, ${stateName}`,
-        landArea: Number(landArea) || 0,
-        preferredLanguage: prefLang,
-        emailVerified: cred.user.emailVerified,
-      });
-      setLanguage(prefLang);
-      sendEmailVerification(cred.user).catch(() => {});
-      notify('success', 'Account created! A verification email has been sent.');
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/operation-not-allowed') {
-        setProviderSetupHelp(true);
-        setErrorMsg(
-          'Email/Password registration is not enabled yet in Firebase Console. Please use Google Sign-In or enable Email/Password under Firebase Console -> Authentication -> Sign-in method.'
-        );
-      } else if (code === 'auth/email-already-in-use') {
-        setErrorMsg('An account with this email already exists. Please log in instead.');
-      } else {
-        setErrorMsg(err instanceof Error ? err.message : 'Account creation failed.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    if (!resetEmail.trim() || !resetEmail.includes('@')) {
-      setErrorMsg('Please enter a valid email address.');
-      return;
-    }
-    setLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, resetEmail.trim());
-      setResetSent(true);
-      notify('success', 'Password reset email sent.');
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to send reset link.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const districts = INDIAN_STATES_DISTRICTS[stateName] || ['Central'];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f7faf7] dark:bg-[#071a10] text-[#0d2818] dark:text-[#f2faf5]">
-      {/* Top Bar */}
-      <header className="w-full max-w-7xl mx-auto px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
+    <div className="min-h-screen flex flex-col bg-[#E9EFE6] dark:bg-[#1A241C] text-[#26362A] dark:text-[#EEF3EC] px-4 py-5">
+      {/* Minimal Top Bar */}
+      <div className="w-full max-w-md mx-auto flex items-center justify-end gap-2">
         <button
-          onClick={() => setScreen('welcome')}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0"
+          onClick={() => setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          aria-label="Toggle light or dark mode"
+          className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 hover:bg-emerald-50 dark:hover:bg-[#2D3F31] transition-colors"
         >
-          <BrandLogo size="sm" />
-          <span className="text-xl font-bold tracking-tight">KrishiAI</span>
+          {resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
+      </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-emerald-950/5 dark:bg-emerald-100/10">
-            {(['en', 'hi', 'bn'] as LanguageCode[]).map((lang) => (
+      {/* Single Simple Centered Card */}
+      <main className="flex-1 flex items-center justify-center py-6">
+        <div className="w-full max-w-md bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 rounded-3xl p-7 sm:p-9 shadow-sm space-y-6">
+          {/* Logo & Greeting */}
+          <div className="flex flex-col items-center text-center space-y-2.5">
+            <BrandLogo size="lg" className="w-20 h-20" />
+            <h1 className="text-3xl font-bold tracking-tight">KrishiAI</h1>
+            <p className="text-sm text-emerald-950/70 dark:text-emerald-100/75">
+              {copy.subtitle}
+            </p>
+          </div>
+
+          {/* Big Clear Language Buttons */}
+          <div className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C]">
+            {(
+              [
+                { code: 'en', label: 'English' },
+                { code: 'hi', label: 'हिन्दी' },
+                { code: 'bn', label: 'বাংলা' },
+              ] as Array<{ code: LanguageCode; label: string }>
+            ).map((item) => (
               <button
-                key={lang}
-                onClick={() => setLanguage(lang)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                  language === lang
-                    ? 'bg-white dark:bg-[#163d28] text-[#14532d] dark:text-white shadow-xs'
-                    : 'text-emerald-950/70 dark:text-emerald-100/70 hover:text-[#0d2818] dark:hover:text-white'
+                key={item.code}
+                type="button"
+                onClick={() => {
+                  setLanguage(item.code);
+                  setErrorMsg('');
+                }}
+                className={`min-h-[42px] rounded-xl text-sm font-semibold transition-colors ${
+                  language === item.code
+                    ? 'bg-[#FAFCF8] dark:bg-[#2D3F31] text-[#26362A] dark:text-white shadow-xs'
+                    : 'text-emerald-950/70 dark:text-emerald-100/70 hover:text-[#26362A] dark:hover:text-white'
                 }`}
               >
-                {lang === 'en' ? 'EN' : lang === 'hi' ? 'हिं' : 'বাং'}
+                {item.label}
               </button>
             ))}
           </div>
 
-          <button
-            onClick={() => setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            aria-label="Toggle theme"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-emerald-900/15 dark:border-emerald-200/15 bg-white dark:bg-[#0f2b1c] hover:bg-emerald-50 dark:hover:bg-[#163d28] transition-colors"
-          >
-            {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 lg:py-10 flex items-center">
-        {screen === 'welcome' && (
-          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <div className="text-xs font-medium tracking-wide text-[#15803d] dark:text-emerald-300 flex items-center gap-2">
-                <span>{t.tagline}</span>
-                <span aria-hidden="true">·</span>
-                <span>{t.indiaAgritech}</span>
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] text-balance">
-                {t.welcomeTitle}
-              </h1>
-
-              <p className="text-base sm:text-lg text-emerald-950/75 dark:text-emerald-100/80 max-w-xl leading-relaxed">
-                {t.welcomeDesc}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  onClick={() => {
-                    setErrorMsg('');
-                    setScreen('login');
-                  }}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
-                >
-                  {t.login}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  onClick={() => {
-                    setErrorMsg('');
-                    setScreen('signup');
-                  }}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white dark:bg-[#113220] border border-emerald-900/20 dark:border-emerald-200/20 hover:bg-emerald-50 dark:hover:bg-[#163d28] font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
-                >
-                  {t.createAccount}
-                </button>
-
-                <button
-                  onClick={enterGuestMode}
-                  className="inline-flex items-center justify-center px-4 py-3 text-sm font-medium text-[#15803d] dark:text-emerald-300 hover:underline whitespace-nowrap shrink-0"
-                >
-                  {t.continueGuest}
-                </button>
-              </div>
-
-              <p className="text-xs text-emerald-950/60 dark:text-emerald-100/60 max-w-lg">
-                {t.guestNotice}
-              </p>
-
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10">
-                <div>
-                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">{t.statsCrops}</div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.statsCropsSub}</div>
-                </div>
-                <div>
-                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">{t.statsLive}</div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.statsLiveSub}</div>
-                </div>
-                <div>
-                  <div className="text-xl font-bold tabular-nums text-[#14532d] dark:text-emerald-300">{t.statsLangs}</div>
-                  <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.statsLangsSub}</div>
-                </div>
-              </div>
+          {errorMsg && (
+            <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-sm text-center">
+              {errorMsg}
             </div>
+          )}
 
-            <div className="lg:col-span-6 flex items-stretch">
-              <div className="relative w-full min-h-[280px] lg:min-h-[460px] rounded-3xl overflow-hidden border border-emerald-900/10 dark:border-emerald-200/10 bg-[#14532d]">
-                <img
-                  src="/src/assets/images/welcome_hero_farm_1797402399937.jpg"
-                  alt="Sunlit Indian terraced rice fields"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#071a10]/85 via-[#071a10]/20 to-transparent" />
-                <div className="absolute bottom-6 left-6 right-6 text-white">
-                  <div className="flex items-center gap-2 text-xs text-emerald-200 mb-1.5">
-                    <Leaf className="w-4 h-4" />
-                    <span>{t.welcomeHeroCaption}</span>
-                  </div>
-                  <p className="text-lg sm:text-xl font-semibold leading-snug">
-                    {t.welcomeHeroTitle}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {screen !== 'welcome' && (
-          <div className="w-full max-w-xl mx-auto bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 rounded-3xl p-6 sm:p-8 shadow-sm">
-            <button
-              onClick={() => {
-                setErrorMsg('');
-                setProviderSetupHelp(false);
-                setScreen(screen === 'forgot' ? 'login' : 'welcome');
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-950/70 dark:text-emerald-100/70 hover:text-[#14532d] dark:hover:text-white mb-5"
+          {/* Option 1: Simple Name Login */}
+          <form onSubmit={handleNameLogin} className="space-y-3">
+            <label
+              htmlFor="farmer-name-input"
+              className="block text-base font-semibold text-center sm:text-left"
             >
-              <ArrowLeft className="w-4 h-4" />
-              {t.back}
+              {copy.nameLabel}
+            </label>
+            <div className="relative">
+              <UserIcon className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-[#567257] dark:text-emerald-300" />
+              <input
+                id="farmer-name-input"
+                type="text"
+                value={farmerName}
+                onChange={(e) => {
+                  setFarmerName(e.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
+                placeholder={copy.namePlaceholder}
+                autoComplete="given-name"
+                className="w-full min-h-[54px] pl-12 pr-4 py-3 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-base font-medium placeholder:text-emerald-950/45 dark:placeholder:text-emerald-100/45 focus:outline-none focus:ring-2 focus:ring-[#718F72]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={googleLoading}
+              className="w-full min-h-[54px] flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-base font-bold transition-colors disabled:opacity-60 shadow-xs"
+            >
+              <span>{copy.nameButton}</span>
+              <ArrowRight className="w-5 h-5" />
             </button>
+          </form>
 
-            {errorMsg && (
-              <div className="mb-5 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-sm">
-                {errorMsg}
-              </div>
-            )}
-
-            {providerSetupHelp && (
-              <div className="mb-5 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
-                <div className="font-semibold flex items-center gap-1.5">
-                  <Info className="w-4 h-4" />
-                  Firebase Email/Password Provider Setup
-                </div>
-                <p>
-                  To allow Email & Password accounts, open Firebase Console &rarr; Authentication &rarr; Sign-in method and enable <strong>Email/Password</strong>. Google Sign-In works immediately without extra setup.
-                </p>
-              </div>
-            )}
-
-            {screen === 'login' && (
-              <div className="space-y-5">
-                <div>
-                  <h2 className="text-2xl font-bold">{t.welcomeBack}</h2>
-                  <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70 mt-1">
-                    {t.signInSubtitle}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  disabled={loading}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/20 hover:bg-emerald-100 dark:hover:bg-[#1b4b32] text-sm font-semibold transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                  {t.continueGoogle}
-                </button>
-
-                <div className="relative flex items-center py-1">
-                  <div className="flex-grow border-t border-emerald-900/10 dark:border-emerald-200/10" />
-                  <span className="px-3 text-xs text-emerald-950/50 dark:text-emerald-100/50">{t.orEmailLogin}</span>
-                  <div className="flex-grow border-t border-emerald-900/10 dark:border-emerald-200/10" />
-                </div>
-
-                <form onSubmit={handleEmailLogin} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-medium mb-1.5">{t.emailOrMobile}</label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 absolute left-3.5 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
-                      <input
-                        type="text"
-                        value={loginIdentifier}
-                        onChange={(e) => setLoginIdentifier(e.target.value)}
-                        placeholder="farmer@example.com"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm focus:outline-none focus:ring-2 focus:ring-[#16a34a]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium mb-1.5">{t.password}</label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3.5 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
-                      <input
-                        type={showLoginPass ? 'text' : 'password'}
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm focus:outline-none focus:ring-2 focus:ring-[#16a34a]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowLoginPass(!showLoginPass)}
-                        aria-label="Toggle password visibility"
-                        className="absolute right-3 top-2.5 text-emerald-950/55 dark:text-emerald-100/55"
-                      >
-                        {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="rounded accent-[#15803d]"
-                      />
-                      {t.rememberMe}
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setErrorMsg('');
-                        setResetSent(false);
-                        setScreen('forgot');
-                      }}
-                      className="text-[#15803d] dark:text-emerald-300 font-medium hover:underline"
-                    >
-                      {t.forgotPassword}
-                    </button>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors disabled:opacity-60"
-                  >
-                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {t.login}
-                  </button>
-                </form>
-
-                <div className="text-center text-xs text-emerald-950/70 dark:text-emerald-100/70 pt-2">
-                  {t.newToKrishiAI}{' '}
-                  <button
-                    onClick={() => {
-                      setErrorMsg('');
-                      setScreen('signup');
-                    }}
-                    className="font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
-                  >
-                    {t.createAccount}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {screen === 'signup' && (
-              <div className="space-y-5">
-                <div>
-                  <h2 className="text-2xl font-bold">{t.createFarmerAccount}</h2>
-                  <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70 mt-1">
-                    {t.registerSubtitle}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  disabled={loading}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/20 hover:bg-emerald-100 dark:hover:bg-[#1b4b32] text-sm font-semibold transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
-                  {t.quickRegisterGoogle}
-                </button>
-
-                <form onSubmit={handleSignup} className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.fullName} *</label>
-                      <div className="relative">
-                        <UserIcon className="w-4 h-4 absolute left-3 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
-                        <input
-                          type="text"
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Ramesh Mondal"
-                          className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.mobileNumber} *</label>
-                      <div className="relative">
-                        <Phone className="w-4 h-4 absolute left-3 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
-                        <input
-                          type="tel"
-                          required
-                          value={mobile}
-                          onChange={(e) => setMobile(e.target.value)}
-                          placeholder="9876543210"
-                          className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium mb-1">{t.emailAddress} *</label>
-                    <input
-                      type="email"
-                      required
-                      value={signupEmail}
-                      onChange={(e) => setSignupEmail(e.target.value)}
-                      placeholder="farmer@example.com"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.password} *</label>
-                      <div className="relative">
-                        <input
-                          type={showSignupPass ? 'text' : 'password'}
-                          required
-                          minLength={6}
-                          value={signupPassword}
-                          onChange={(e) => setSignupPassword(e.target.value)}
-                          placeholder="******"
-                          className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowSignupPass(!showSignupPass)}
-                          className="absolute right-2.5 top-2.5 text-emerald-950/55 dark:text-emerald-100/55"
-                        >
-                          {showSignupPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.confirmPassword} *</label>
-                      <input
-                        type={showSignupPass ? 'text' : 'password'}
-                        required
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="******"
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.state}</label>
-                      <select
-                        value={stateName}
-                        onChange={(e) => {
-                          const s = e.target.value;
-                          setStateName(s);
-                          setDistrictName((INDIAN_STATES_DISTRICTS[s] || ['Central'])[0]);
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                      >
-                        {Object.keys(INDIAN_STATES_DISTRICTS).map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.district}</label>
-                      <select
-                        value={districtName}
-                        onChange={(e) => setDistrictName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                      >
-                        {districts.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.languageLabel}</label>
-                      <select
-                        value={prefLang}
-                        onChange={(e) => {
-                          const l = e.target.value as LanguageCode;
-                          setPrefLang(l);
-                          setLanguage(l);
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                      >
-                        <option value="en">English</option>
-                        <option value="hi">हिन्दी (Hindi)</option>
-                        <option value="bn">বাংলা (Bengali)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.farmLocation}</label>
-                      <div className="relative">
-                        <MapPin className="w-3.5 h-3.5 absolute left-2.5 top-3 text-emerald-950/45 dark:text-emerald-100/45" />
-                        <input
-                          type="text"
-                          value={farmLocation}
-                          onChange={(e) => setFarmLocation(e.target.value)}
-                          placeholder={t.farmVillageLabel}
-                          className="w-full pl-8 pr-2.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium mb-1">{t.landAreaAcres}</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        value={landArea}
-                        onChange={(e) => setLandArea(e.target.value)}
-                        placeholder="2.5"
-                        className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors disabled:opacity-60 mt-2"
-                  >
-                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {t.createAccount}
-                  </button>
-                </form>
-
-                <div className="text-center text-xs text-emerald-950/70 dark:text-emerald-100/70">
-                  {t.alreadyHaveAccount}{' '}
-                  <button
-                    onClick={() => {
-                      setErrorMsg('');
-                      setScreen('login');
-                    }}
-                    className="font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
-                  >
-                    {t.login}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {screen === 'forgot' && (
-              <div className="space-y-4">
-                <h2 className="text-2xl font-bold">{t.resetPassword}</h2>
-                <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70">
-                  {t.resetDesc}
-                </p>
-                {resetSent ? (
-                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-200 dark:border-emerald-700 text-sm">
-                    {t.resetSentMsg} (<strong>{resetEmail}</strong>)
-                  </div>
-                ) : (
-                  <form onSubmit={handleForgotPassword} className="space-y-4">
-                    <input
-                      type="email"
-                      required
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      placeholder="farmer@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
-                    />
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors"
-                    >
-                      {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                      {t.sendResetLink}
-                    </button>
-                  </form>
-                )}
-              </div>
-            )}
+          {/* Simple Divider */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px bg-emerald-900/12 dark:bg-emerald-200/15" />
+            <span className="text-sm font-medium text-emerald-950/55 dark:text-emerald-100/55">
+              {copy.orText}
+            </span>
+            <div className="flex-1 h-px bg-emerald-900/12 dark:bg-emerald-200/15" />
           </div>
-        )}
+
+          {/* Option 2: Google Login */}
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={googleLoading}
+            className="w-full min-h-[54px] flex items-center justify-center gap-3 px-5 py-3 rounded-2xl bg-[#E9EFE6] dark:bg-[#2D3F31] hover:bg-emerald-100 dark:hover:bg-[#374C3C] border border-emerald-900/15 dark:border-emerald-200/20 text-[#26362A] dark:text-white text-base font-bold transition-colors disabled:opacity-60"
+          >
+            {googleLoading ? (
+              <Loader2 className="w-5 h-5 animate-spin text-[#718F72] dark:text-emerald-300" />
+            ) : (
+              <GoogleIcon />
+            )}
+            <span>{copy.googleButton}</span>
+          </button>
+
+          <p className="text-xs text-center text-emerald-950/60 dark:text-emerald-100/60 leading-relaxed">
+            {copy.saveHint}
+          </p>
+        </div>
       </main>
     </div>
   );

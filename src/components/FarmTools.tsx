@@ -3,7 +3,6 @@ import {
   Bell,
   Calculator,
   Check,
-  Download,
   ExternalLink,
   Landmark,
   Pencil,
@@ -26,7 +25,7 @@ import {
   translateSoil,
 } from '../lib/i18n';
 import { GOVT_SCHEMES, INDIAN_STATES_DISTRICTS, SOIL_TYPES } from '../lib/indianAgroData';
-import { downloadTextReport } from '../lib/reportDownload';
+import { ReportDownloadMenu } from './ReportDownloadMenu';
 
 export function MyFarmView() {
   const { firebaseUser, isGuest, userProfile, farms, language, t, refreshUserData, notify } = useApp();
@@ -124,7 +123,7 @@ export function MyFarmView() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+        <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
           {t.myFarmSubheading}
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.myFarmTitle}</h1>
@@ -133,7 +132,7 @@ export function MyFarmView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSave}
-          className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+          className="lg:col-span-5 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
         >
           <h2 className="text-lg font-bold">{editingId ? t.editFarmPlot : t.addFarmPlot}</h2>
           <div>
@@ -144,7 +143,7 @@ export function MyFarmView() {
               value={farmName}
               onChange={(e) => setFarmName(e.target.value)}
               placeholder={t.farmNamePlaceholder}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
           </div>
 
@@ -157,7 +156,7 @@ export function MyFarmView() {
                 min="0.1"
                 value={landArea}
                 onChange={(e) => setLandArea(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -165,7 +164,7 @@ export function MyFarmView() {
               <select
                 value={areaUnit}
                 onChange={(e) => setAreaUnit(e.target.value as 'acres' | 'hectares' | 'bigha')}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 <option value="acres">{unitLabel('acres')}</option>
                 <option value="hectares">{unitLabel('hectares')}</option>
@@ -177,7 +176,7 @@ export function MyFarmView() {
               <select
                 value={soilType}
                 onChange={(e) => setSoilType(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {SOIL_TYPES.map((s) => (
                   <option key={s} value={s}>{translateSoil(s, language)}</option>
@@ -193,7 +192,7 @@ export function MyFarmView() {
               value={currentCrops}
               onChange={(e) => setCurrentCrops(e.target.value)}
               placeholder={t.currentCropsPlaceholder}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
           </div>
 
@@ -204,7 +203,7 @@ export function MyFarmView() {
                 type="date"
                 value={sowingDate}
                 onChange={(e) => setSowingDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
             </div>
             <div>
@@ -213,7 +212,7 @@ export function MyFarmView() {
                 type="date"
                 value={harvestDate}
                 onChange={(e) => setHarvestDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
             </div>
           </div>
@@ -224,7 +223,7 @@ export function MyFarmView() {
               <select
                 value={stateName}
                 onChange={(e) => setStateName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {Object.keys(INDIAN_STATES_DISTRICTS).map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -237,7 +236,7 @@ export function MyFarmView() {
                 type="text"
                 value={districtName}
                 onChange={(e) => setDistrictName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
             </div>
           </div>
@@ -245,7 +244,7 @@ export function MyFarmView() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
+              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold"
             >
               <Plus className="w-4 h-4" />
               {editingId ? t.updatePlot : t.saveFarmPlot}
@@ -264,21 +263,21 @@ export function MyFarmView() {
 
         <div className="lg:col-span-7 space-y-4">
           {isGuest ? (
-            <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm">
+            <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm">
               {t.guestFarmPrompt}
             </div>
           ) : farms.length === 0 ? (
-            <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm text-emerald-950/70 dark:text-emerald-100/70">
+            <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm text-emerald-950/70 dark:text-emerald-100/70">
               {t.noFarmsPrompt}
             </div>
           ) : (
             farms.map((f) => (
               <div
                 key={f.id}
-                className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <div className="text-xs text-[#15803d] dark:text-emerald-300 font-medium">
+                  <div className="text-xs text-[#567257] dark:text-emerald-300 font-medium">
                     {translateSoil(f.soilType, language)} · {f.district}, {f.state}
                   </div>
                   <h3 className="text-lg font-bold">
@@ -293,7 +292,7 @@ export function MyFarmView() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => startEdit(f)}
-                    className="p-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15"
+                    className="p-2.5 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15"
                     title={t.edit}
                   >
                     <Pencil className="w-4 h-4" />
@@ -368,7 +367,7 @@ export function ProfitCalculatorView() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+        <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
           {t.profitSubheading}
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.profitTitle}</h1>
@@ -377,7 +376,7 @@ export function ProfitCalculatorView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSave}
-          className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+          className="lg:col-span-6 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -386,7 +385,7 @@ export function ProfitCalculatorView() {
                 type="text"
                 value={cropName}
                 onChange={(e) => setCropName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
             </div>
             <div>
@@ -396,7 +395,7 @@ export function ProfitCalculatorView() {
                 step="0.25"
                 value={landArea}
                 onChange={(e) => setLandArea(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -409,7 +408,7 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={seedsExpense}
                 onChange={(e) => setSeedsExpense(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -419,7 +418,7 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={fertilizerExpense}
                 onChange={(e) => setFertilizerExpense(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -429,7 +428,7 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={labourExpense}
                 onChange={(e) => setLabourExpense(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -439,7 +438,7 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={irrigationExpense}
                 onChange={(e) => setIrrigationExpense(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -449,7 +448,7 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={otherExpense}
                 onChange={(e) => setOtherExpense(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -463,7 +462,7 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={estimatedProduction}
                 onChange={(e) => setEstimatedProduction(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -473,14 +472,14 @@ export function ProfitCalculatorView() {
                 min="0"
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold"
           >
             <Calculator className="w-4 h-4" />
             {t.saveCalculation}
@@ -488,16 +487,16 @@ export function ProfitCalculatorView() {
         </form>
 
         <div className="lg:col-span-6 space-y-6">
-          <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+          <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <h2 className="text-lg font-bold">{t.financialSummary}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10]">
+              <div className="p-4 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C]">
                 <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.totalInvestment}</div>
                 <div className="text-2xl font-bold tabular-nums mt-1">
                   ₹{totalInvestment.toLocaleString(locale)}
                 </div>
               </div>
-              <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10]">
+              <div className="p-4 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C]">
                 <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65">{t.estRevenue}</div>
                 <div className="text-2xl font-bold tabular-nums mt-1">
                   ₹{estimatedRevenue.toLocaleString(locale)}
@@ -506,7 +505,7 @@ export function ProfitCalculatorView() {
               <div
                 className={`p-4 rounded-2xl ${
                   netProfit >= 0
-                    ? 'bg-emerald-50 dark:bg-[#163d28]'
+                    ? 'bg-emerald-50 dark:bg-[#2D3F31]'
                     : 'bg-red-50 dark:bg-red-950/40'
                 }`}
               >
@@ -515,7 +514,7 @@ export function ProfitCalculatorView() {
                 </div>
                 <div
                   className={`text-2xl font-bold tabular-nums mt-1 ${
-                    netProfit >= 0 ? 'text-[#15803d] dark:text-emerald-300' : 'text-red-600'
+                    netProfit >= 0 ? 'text-[#567257] dark:text-emerald-300' : 'text-red-600'
                   }`}
                 >
                   ₹{netProfit.toLocaleString(locale)}
@@ -526,7 +525,7 @@ export function ProfitCalculatorView() {
           </div>
 
           {profitHistory.length > 0 && !isGuest && (
-            <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
+            <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
               <h3 className="text-base font-bold">{t.savedCalculations}</h3>
               <div className="divide-y divide-emerald-900/10 dark:divide-emerald-200/10 text-xs">
                 {profitHistory.slice(0, 5).map((p) => (
@@ -537,7 +536,7 @@ export function ProfitCalculatorView() {
                     </div>
                     <span
                       className={`font-bold tabular-nums ${
-                        p.netProfit >= 0 ? 'text-[#15803d] dark:text-emerald-300' : 'text-red-600'
+                        p.netProfit >= 0 ? 'text-[#567257] dark:text-emerald-300' : 'text-red-600'
                       }`}
                     >
                       {p.netProfit >= 0 ? '+' : ''}₹{p.netProfit.toLocaleString(locale)}
@@ -573,7 +572,7 @@ export function GovtSchemesView() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+          <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
             {t.schemesSubheading}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.schemesTitle}</h1>
@@ -585,7 +584,7 @@ export function GovtSchemesView() {
               onClick={() => setCategory(cat)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                 category === cat
-                  ? 'bg-white dark:bg-[#163d28] text-[#14532d] dark:text-white shadow-xs'
+                  ? 'bg-[#FAFCF8] dark:bg-[#2D3F31] text-[#718F72] dark:text-white shadow-xs'
                   : 'text-emerald-950/70 dark:text-emerald-100/70'
               }`}
             >
@@ -599,14 +598,14 @@ export function GovtSchemesView() {
         {filtered.map((s) => (
           <div
             key={s.id}
-            className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 flex flex-col justify-between gap-4"
+            className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 flex flex-col justify-between gap-4"
           >
             <div className="space-y-3">
-              <div className="text-xs text-[#15803d] dark:text-emerald-300 font-medium">
+              <div className="text-xs text-[#567257] dark:text-emerald-300 font-medium">
                 {catLabel(s.category)} · {s.ministry}
               </div>
               <h2 className="text-lg font-bold flex items-start gap-2">
-                <Landmark className="w-5 h-5 text-[#16a34a] shrink-0 mt-0.5" />
+                <Landmark className="w-5 h-5 text-[#718F72] shrink-0 mt-0.5" />
                 {s.name}
               </h2>
               <p className="text-sm text-emerald-950/85 dark:text-emerald-100/85 leading-relaxed">
@@ -631,7 +630,7 @@ export function GovtSchemesView() {
               href={s.officialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold transition-colors w-fit"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-xs font-semibold transition-colors w-fit"
             >
               {t.officialPortal}
               <ExternalLink className="w-3.5 h-3.5" />
@@ -685,7 +684,7 @@ export function NotificationsView() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+        <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
           {t.notifSubheading}
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.notifTitle}</h1>
@@ -694,7 +693,7 @@ export function NotificationsView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleAdd}
-          className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+          className="lg:col-span-5 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
         >
           <h2 className="text-lg font-bold">{t.scheduleReminder}</h2>
           <div>
@@ -702,7 +701,7 @@ export function NotificationsView() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as typeof category)}
-              className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             >
               <option value="irrigation">{notifCatLabel('irrigation')}</option>
               <option value="fertilizer">{notifCatLabel('fertilizer')}</option>
@@ -720,7 +719,7 @@ export function NotificationsView() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t.titlePlaceholder}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
           </div>
 
@@ -732,7 +731,7 @@ export function NotificationsView() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={t.detailsPlaceholder}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
           </div>
 
@@ -742,13 +741,13 @@ export function NotificationsView() {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold"
           >
             <Bell className="w-4 h-4" />
             {t.createReminder}
@@ -757,26 +756,26 @@ export function NotificationsView() {
 
         <div className="lg:col-span-7 space-y-4">
           {weatherSnapshot && (
-            <div className="rounded-2xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/12 dark:border-emerald-200/15 p-4 text-xs">
+            <div className="rounded-2xl bg-emerald-50 dark:bg-[#2D3F31] border border-emerald-900/12 dark:border-emerald-200/15 p-4 text-xs">
               <div className="font-bold text-sm">{t.liveWeatherBriefing} — {weatherSnapshot.locationName}</div>
               <p className="mt-1">{weatherSnapshot.fieldSummary}</p>
             </div>
           )}
 
           {notifications.length === 0 ? (
-            <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm text-emerald-950/70 dark:text-emerald-100/70">
+            <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm text-emerald-950/70 dark:text-emerald-100/70">
               {t.noRemindersYet}
             </div>
           ) : (
             notifications.map((n) => (
               <div
                 key={n.id}
-                className={`rounded-2xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-4 flex items-start justify-between gap-4 ${
+                className={`rounded-2xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-4 flex items-start justify-between gap-4 ${
                   n.isRead ? 'opacity-65' : ''
                 }`}
               >
                 <div>
-                  <div className="text-xs text-[#15803d] dark:text-emerald-300 capitalize">
+                  <div className="text-xs text-[#567257] dark:text-emerald-300 capitalize">
                     {notifCatLabel(n.category)} {n.dueDate ? `· ${n.dueDate}` : ''}
                   </div>
                   <div className="font-bold text-sm mt-0.5">{n.title}</div>
@@ -790,9 +789,9 @@ export function NotificationsView() {
                         refreshUserData();
                       }}
                       title={n.isRead ? 'Mark unread' : 'Mark read'}
-                      className="p-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10]"
+                      className="p-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C]"
                     >
-                      <Check className="w-4 h-4 text-[#16a34a]" />
+                      <Check className="w-4 h-4 text-[#718F72]" />
                     </button>
                     <button
                       onClick={async () => {
@@ -825,40 +824,36 @@ export function HistoryView() {
     chatMessages,
     language,
     t,
-    notify,
   } = useApp();
 
   const [tab, setTab] = useState<'crops' | 'disease' | 'fertilizer' | 'profit' | 'chat'>('crops');
 
-  const exportFullHistory = () => {
-    downloadTextReport(`KrishiAI-Full-History-${Date.now()}.txt`, 'Complete Farmer Activity & Reports', [
-      {
-        heading: 'Crop Recommendations',
-        lines: cropHistory.map(
-          (c) => `${c.topCrop} (${c.suitabilityScore}%) — ${c.season}, ${c.soilType}, ${c.landArea} acres`
-        ),
-      },
-      {
-        heading: 'Disease Scans',
-        lines: diseaseHistory.map(
-          (d) => `${d.cropType}: ${d.diseaseName} (${d.status}, ${d.confidence}% confidence)`
-        ),
-      },
-      {
-        heading: 'Fertilizer Plans',
-        lines: fertilizerHistory.map(
-          (f) => `${f.crop} (${f.landArea} acres): Urea ${f.ureaKg}kg, DAP ${f.dapKg}kg, MOP ${f.mopKg}kg`
-        ),
-      },
-      {
-        heading: 'Profit Calculations',
-        lines: profitHistory.map(
-          (p) => `${p.cropName}: Investment ₹${p.totalInvestment}, Revenue ₹${p.estimatedRevenue}, Net ₹${p.netProfit}`
-        ),
-      },
-    ]);
-    notify('success', 'Full history report downloaded.');
-  };
+  const fullHistorySections = [
+    {
+      heading: 'Crop Recommendations',
+      lines: cropHistory.map(
+        (c) => `${c.topCrop} (${c.suitabilityScore}%) — ${c.season}, ${c.soilType}, ${c.landArea} acres`
+      ),
+    },
+    {
+      heading: 'Disease Scans',
+      lines: diseaseHistory.map(
+        (d) => `${d.cropType}: ${d.diseaseName} (${d.status}, ${d.confidence}% confidence)`
+      ),
+    },
+    {
+      heading: 'Fertilizer Plans',
+      lines: fertilizerHistory.map(
+        (f) => `${f.crop} (${f.landArea} acres): Urea ${f.ureaKg}kg, DAP ${f.dapKg}kg, MOP ${f.mopKg}kg`
+      ),
+    },
+    {
+      heading: 'Profit Calculations',
+      lines: profitHistory.map(
+        (p) => `${p.cropName}: Investment ₹${p.totalInvestment}, Revenue ₹${p.estimatedRevenue}, Net ₹${p.netProfit}`
+      ),
+    },
+  ];
 
   const locale = getLocaleCode(language);
 
@@ -866,24 +861,27 @@ export function HistoryView() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+          <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
             {t.historySubheading}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.historyTitle}</h1>
         </div>
         {!isGuest && (
-          <button
-            onClick={exportFullHistory}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold w-fit"
-          >
-            <Download className="w-4 h-4" />
-            {t.downloadAllReports}
-          </button>
+          <ReportDownloadMenu
+            baseFilename={`KrishiAI-Full-History-${Date.now()}`}
+            title="Complete Farmer Activity & Reports"
+            sections={fullHistorySections}
+            meta={{
+              subtitle: `${cropHistory.length} crops · ${diseaseHistory.length} scans · ${fertilizerHistory.length} fertilizer plans · ${profitHistory.length} profit logs`,
+              language,
+            }}
+            label={t.downloadAllReports}
+          />
         )}
       </div>
 
       {isGuest ? (
-        <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm">
+        <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 text-sm">
           {t.guestHistoryPrompt}
         </div>
       ) : (
@@ -901,7 +899,7 @@ export function HistoryView() {
                 onClick={() => setTab(item.id as typeof tab)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                   tab === item.id
-                    ? 'bg-white dark:bg-[#163d28] text-[#14532d] dark:text-white shadow-xs'
+                    ? 'bg-[#FAFCF8] dark:bg-[#2D3F31] text-[#718F72] dark:text-white shadow-xs'
                     : 'text-emerald-950/70 dark:text-emerald-100/70'
                 }`}
               >
@@ -910,7 +908,7 @@ export function HistoryView() {
             ))}
           </div>
 
-          <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
+          <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 divide-y divide-emerald-900/10 dark:divide-emerald-200/10">
             {tab === 'crops' &&
               (cropHistory.length === 0 ? (
                 <p className="text-sm opacity-70">{t.noCropHistory}</p>
@@ -923,7 +921,7 @@ export function HistoryView() {
                         {translateSeason(c.season, language)} · {translateSoil(c.soilType, language)} · pH {c.soilPh} · {c.district}, {c.state}
                       </div>
                     </div>
-                    <div className="tabular-nums font-bold text-[#15803d] dark:text-emerald-300">
+                    <div className="tabular-nums font-bold text-[#567257] dark:text-emerald-300">
                       {c.suitabilityScore}% {t.suitabilityLabel}
                     </div>
                   </div>
@@ -979,7 +977,7 @@ export function HistoryView() {
                         {p.estimatedRevenue.toLocaleString(locale)}
                       </div>
                     </div>
-                    <div className={`tabular-nums font-bold ${p.netProfit >= 0 ? 'text-[#16a34a]' : 'text-red-600'}`}>
+                    <div className={`tabular-nums font-bold ${p.netProfit >= 0 ? 'text-[#718F72]' : 'text-red-600'}`}>
                       ₹{p.netProfit.toLocaleString(locale)}
                     </div>
                   </div>

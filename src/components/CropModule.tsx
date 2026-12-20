@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   CloudSun,
-  Download,
   Heart,
   Loader2,
   Scale,
@@ -18,7 +17,7 @@ import {
 } from '../lib/firestoreService';
 import { translateSeason, translateSoil } from '../lib/i18n';
 import { INDIAN_STATES_DISTRICTS, SEASONS, SOIL_TYPES } from '../lib/indianAgroData';
-import { downloadTextReport } from '../lib/reportDownload';
+import { ReportDownloadMenu } from './ReportDownloadMenu';
 
 interface CropApiResponse {
   modelType: string;
@@ -71,6 +70,26 @@ export function CropModule() {
   const [landArea, setLandArea] = useState(
     userProfile?.landArea ? String(userProfile.landArea) : '2'
   );
+
+  const syncedProfileRef = useRef(false);
+  const syncedWeatherRef = useRef(Boolean(weatherSnapshot));
+
+  useEffect(() => {
+    if (!syncedProfileRef.current && userProfile) {
+      syncedProfileRef.current = true;
+      if (userProfile.state) setStateName(userProfile.state);
+      if (userProfile.district) setDistrictName(userProfile.district);
+      if (userProfile.landArea) setLandArea(String(userProfile.landArea));
+    }
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (!syncedWeatherRef.current && weatherSnapshot) {
+      syncedWeatherRef.current = true;
+      setTemperature(String(weatherSnapshot.temperature));
+      setHumidity(String(weatherSnapshot.humidity));
+    }
+  }, [weatherSnapshot]);
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -207,38 +226,36 @@ export function CropModule() {
     );
   };
 
-  const handleDownloadReport = () => {
-    if (!result) return;
-    downloadTextReport(`KrishiAI-Crop-Recommendation-${Date.now()}.txt`, 'AI Crop Recommendation Report', [
-      {
-        heading: 'Field & Soil Parameters',
-        lines: [
-          `Location: ${districtName}, ${stateName}`,
-          `Season: ${season} | Soil Type: ${soilType} | Land Area: ${landArea} acres`,
-          `Soil pH: ${soilPh} | N: ${nitrogen} kg/ha | P: ${phosphorus} kg/ha | K: ${potassium} kg/ha`,
-          `Temperature: ${temperature}°C | Humidity: ${humidity}% | Rainfall: ${rainfall} mm`,
-        ],
-      },
-      {
-        heading: 'Agronomic Summary',
-        lines: [`Model: ${result.modelType}`, result.summary],
-      },
-      ...result.recommendations.map((rec, i) => ({
-        heading: `${i + 1}. ${rec.cropName} (Suitability: ${rec.suitabilityScore}%)`,
-        lines: [
-          `Soil Compatibility: ${rec.soilCompatibility} | Duration: ${rec.durationDays}`,
-          `Sowing Period: ${rec.sowingPeriod}`,
-          `Irrigation: ${rec.waterNeed}`,
-          `Estimated Yield: ${rec.expectedYieldRange}`,
-          `Estimated Expenses: ${rec.estimatedExpensesInr}`,
-          `Estimated Profit: ${rec.estimatedProfitInr}`,
-          `ML Reason: ${rec.mlReason}`,
-          `Growing Guide: ${rec.growingGuide}`,
-        ],
-      })),
-    ]);
-    notify('success', 'Recommendation report downloaded.');
-  };
+  const cropReportSections = result
+    ? [
+        {
+          heading: 'Field & Soil Parameters',
+          lines: [
+            `Location: ${districtName}, ${stateName}`,
+            `Season: ${season} | Soil Type: ${soilType} | Land Area: ${landArea} acres`,
+            `Soil pH: ${soilPh} | N: ${nitrogen} kg/ha | P: ${phosphorus} kg/ha | K: ${potassium} kg/ha`,
+            `Temperature: ${temperature}°C | Humidity: ${humidity}% | Rainfall: ${rainfall} mm`,
+          ],
+        },
+        {
+          heading: 'Agronomic Summary',
+          lines: [`Model: ${result.modelType}`, result.summary],
+        },
+        ...result.recommendations.map((rec, i) => ({
+          heading: `${i + 1}. ${rec.cropName} (Suitability: ${rec.suitabilityScore}%)`,
+          lines: [
+            `Soil Compatibility: ${rec.soilCompatibility} | Duration: ${rec.durationDays}`,
+            `Sowing Period: ${rec.sowingPeriod}`,
+            `Irrigation: ${rec.waterNeed}`,
+            `Estimated Yield: ${rec.expectedYieldRange}`,
+            `Estimated Expenses: ${rec.estimatedExpensesInr}`,
+            `Estimated Profit: ${rec.estimatedProfitInr}`,
+            `ML Reason: ${rec.mlReason}`,
+            `Growing Guide: ${rec.growingGuide}`,
+          ],
+        })),
+      ]
+    : [];
 
   const districts = INDIAN_STATES_DISTRICTS[stateName] || ['Central'];
   const comparedCrops =
@@ -249,7 +266,7 @@ export function CropModule() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+          <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
             {t.cropSubheading}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.cropTitle}</h1>
@@ -257,9 +274,9 @@ export function CropModule() {
         <button
           type="button"
           onClick={applyLiveWeather}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold hover:bg-emerald-50 dark:hover:bg-[#163d28] transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold hover:bg-emerald-50 dark:hover:bg-[#2D3F31] transition-colors whitespace-nowrap shrink-0"
         >
-          <CloudSun className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
+          <CloudSun className="w-4 h-4 text-[#567257] dark:text-emerald-300" />
           {t.syncLiveWeather}
         </button>
       </div>
@@ -268,7 +285,7 @@ export function CropModule() {
         {/* Input Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+          className="lg:col-span-5 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
         >
           <div className="flex items-center gap-3 pb-3 border-b border-emerald-900/10 dark:border-emerald-200/10">
             <img
@@ -297,7 +314,7 @@ export function CropModule() {
               <select
                 value={soilType}
                 onChange={(e) => setSoilType(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {SOIL_TYPES.map((s) => (
                   <option key={s} value={s}>{translateSoil(s, language)}</option>
@@ -309,7 +326,7 @@ export function CropModule() {
               <select
                 value={season}
                 onChange={(e) => setSeason(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {SEASONS.map((s) => (
                   <option key={s} value={s}>{translateSeason(s, language)}</option>
@@ -327,7 +344,7 @@ export function CropModule() {
                 max="300"
                 value={nitrogen}
                 onChange={(e) => setNitrogen(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -338,7 +355,7 @@ export function CropModule() {
                 max="300"
                 value={phosphorus}
                 onChange={(e) => setPhosphorus(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -349,7 +366,7 @@ export function CropModule() {
                 max="300"
                 value={potassium}
                 onChange={(e) => setPotassium(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -364,7 +381,7 @@ export function CropModule() {
                 max="14"
                 value={soilPh}
                 onChange={(e) => setSoilPh(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -374,7 +391,7 @@ export function CropModule() {
                 step="0.5"
                 value={temperature}
                 onChange={(e) => setTemperature(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -385,7 +402,7 @@ export function CropModule() {
                 max="100"
                 value={humidity}
                 onChange={(e) => setHumidity(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -396,7 +413,7 @@ export function CropModule() {
                 max="3000"
                 value={rainfall}
                 onChange={(e) => setRainfall(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -411,7 +428,7 @@ export function CropModule() {
                   setStateName(s);
                   setDistrictName((INDIAN_STATES_DISTRICTS[s] || ['Central'])[0]);
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {Object.keys(INDIAN_STATES_DISTRICTS).map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -423,7 +440,7 @@ export function CropModule() {
               <select
                 value={districtName}
                 onChange={(e) => setDistrictName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               >
                 {districts.map((d) => (
                   <option key={d} value={d}>{d}</option>
@@ -438,7 +455,7 @@ export function CropModule() {
                 min="0.25"
                 value={landArea}
                 onChange={(e) => setLandArea(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -446,7 +463,7 @@ export function CropModule() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white font-semibold text-sm transition-colors disabled:opacity-60"
+            className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white font-semibold text-sm transition-colors disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sprout className="w-4 h-4" />}
             {loading ? t.runningMl : t.analyzeCrop}
@@ -456,8 +473,8 @@ export function CropModule() {
         {/* Results Panel */}
         <div className="lg:col-span-7 space-y-5">
           {!result && (
-            <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-8 text-center space-y-3">
-              <Sprout className="w-10 h-10 text-[#15803d] dark:text-emerald-300 mx-auto" />
+            <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-8 text-center space-y-3">
+              <Sprout className="w-10 h-10 text-[#567257] dark:text-emerald-300 mx-auto" />
               <h3 className="text-lg font-bold">{t.readyAnalysisTitle}</h3>
               <p className="text-sm text-emerald-950/70 dark:text-emerald-100/70 max-w-md mx-auto">
                 {t.readyAnalysisDesc}
@@ -467,9 +484,9 @@ export function CropModule() {
                   <div className="text-xs font-semibold mb-2">{t.savedFavRecs}</div>
                   <div className="space-y-2">
                     {savedFavorites.slice(0, 3).map((f) => (
-                      <div key={f.id} className="text-xs flex items-center justify-between p-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10]">
+                      <div key={f.id} className="text-xs flex items-center justify-between p-2.5 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C]">
                         <span className="font-medium">{f.topCrop} ({translateSeason(f.season, language)})</span>
-                        <span className="tabular-nums text-[#15803d] dark:text-emerald-300">{f.suitabilityScore}% {t.matchLabel}</span>
+                        <span className="tabular-nums text-[#567257] dark:text-emerald-300">{f.suitabilityScore}% {t.matchLabel}</span>
                       </div>
                     ))}
                   </div>
@@ -480,10 +497,10 @@ export function CropModule() {
 
           {result && (
             <>
-              <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+              <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs text-[#15803d] dark:text-emerald-300 font-medium">
+                    <div className="text-xs text-[#567257] dark:text-emerald-300 font-medium">
                       {result.modelType} {result.aiEnhanced ? `· ${t.geminiEnriched}` : ''}
                     </div>
                     <h2 className="text-xl font-bold mt-0.5">{t.topRecommendedCrops}</h2>
@@ -494,21 +511,20 @@ export function CropModule() {
                         onClick={handleToggleFavorite}
                         className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                           isSavedFav
-                            ? 'bg-emerald-100 dark:bg-[#1b4b32] border-[#16a34a] text-[#14532d] dark:text-white'
-                            : 'bg-[#f7faf7] dark:bg-[#071a10] border-emerald-900/15 dark:border-emerald-200/15'
+                            ? 'bg-emerald-100 dark:bg-[#374C3C] border-[#718F72] text-[#718F72] dark:text-white'
+                            : 'bg-[#E9EFE6] dark:bg-[#1A241C] border-emerald-900/15 dark:border-emerald-200/15'
                         }`}
                       >
                         <Heart className={`w-3.5 h-3.5 ${isSavedFav ? 'fill-current' : ''}`} />
                         {isSavedFav ? t.savedLabel : t.saveFavorite}
                       </button>
                     )}
-                    <button
-                      onClick={handleDownloadReport}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold transition-colors"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      {t.downloadReport}
-                    </button>
+                    <ReportDownloadMenu
+                      baseFilename={`KrishiAI-Crop-Recommendation-${Date.now()}`}
+                      title="AI Crop Recommendation Report"
+                      sections={cropReportSections}
+                      meta={{ subtitle: `${districtName}, ${stateName} · ${season} · ${landArea} acres`, language }}
+                    />
                   </div>
                 </div>
                 <p className="text-sm text-emerald-950/80 dark:text-emerald-100/80 leading-relaxed">
@@ -534,7 +550,7 @@ export function CropModule() {
                   return (
                     <div
                       key={rec.cropName}
-                      className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+                      className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
@@ -553,7 +569,7 @@ export function CropModule() {
 
                         <div className="flex items-center gap-3">
                           <div className="text-right">
-                            <div className="text-2xl font-bold tabular-nums text-[#15803d] dark:text-emerald-300">
+                            <div className="text-2xl font-bold tabular-nums text-[#567257] dark:text-emerald-300">
                               {rec.suitabilityScore}%
                             </div>
                             <div className="text-[11px] text-emerald-950/60 dark:text-emerald-100/60">
@@ -564,8 +580,8 @@ export function CropModule() {
                             onClick={() => toggleCompare(rec.cropName)}
                             className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                               isCompared
-                                ? 'bg-[#14532d] text-white border-[#14532d]'
-                                : 'bg-[#f7faf7] dark:bg-[#071a10] border-emerald-900/15 dark:border-emerald-200/15'
+                                ? 'bg-[#718F72] text-white border-[#718F72]'
+                                : 'bg-[#E9EFE6] dark:bg-[#1A241C] border-emerald-900/15 dark:border-emerald-200/15'
                             }`}
                           >
                             <Scale className="w-3.5 h-3.5" />
@@ -575,7 +591,7 @@ export function CropModule() {
                       </div>
 
                       <div className="text-xs text-emerald-950/75 dark:text-emerald-100/75 flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[#718F72] shrink-0 mt-0.5" />
                         <span>
                           <strong>{t.whyRecommended}:</strong> {rec.mlReason}
                         </span>
@@ -600,14 +616,14 @@ export function CropModule() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#f7faf7] dark:bg-[#071a10] rounded-2xl p-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#E9EFE6] dark:bg-[#1A241C] rounded-2xl p-4">
                         <div>
                           <div className="font-semibold mb-1">{t.irrigationCare}</div>
                           <p className="text-emerald-950/75 dark:text-emerald-100/75">{rec.waterNeed}</p>
                         </div>
                         <div>
                           <div className="font-semibold mb-1">{t.estProfitRange}</div>
-                          <p className="text-[#15803d] dark:text-emerald-300 font-semibold tabular-nums">
+                          <p className="text-[#567257] dark:text-emerald-300 font-semibold tabular-nums">
                             {rec.estimatedProfitInr}
                           </p>
                         </div>
@@ -622,17 +638,17 @@ export function CropModule() {
               </div>
 
               {comparedCrops.length === 2 && (
-                <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/20 p-6 space-y-4">
+                <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/15 dark:border-emerald-200/20 p-6 space-y-4">
                   <h3 className="text-lg font-bold">{t.sideBySideCompare}</h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
                         <tr className="border-b border-emerald-900/10 dark:border-emerald-200/10">
                           <th className="py-2 pr-4 font-semibold">{t.metricLabel}</th>
-                          <th className="py-2 pr-4 font-bold text-[#15803d] dark:text-emerald-300">
+                          <th className="py-2 pr-4 font-bold text-[#567257] dark:text-emerald-300">
                             {comparedCrops[0].cropName}
                           </th>
-                          <th className="py-2 font-bold text-[#15803d] dark:text-emerald-300">
+                          <th className="py-2 font-bold text-[#567257] dark:text-emerald-300">
                             {comparedCrops[1].cropName}
                           </th>
                         </tr>

@@ -1,20 +1,4 @@
-export const INDIAN_STATES_DISTRICTS: Record<string, string[]> = {
-  'West Bengal': ['Bardhaman', 'Hooghly', 'Nadia', 'Murshidabad', 'Birbhum', 'Bankura', 'Malda', 'Howrah', 'Midnapore'],
-  'Uttar Pradesh': ['Lucknow', 'Varanasi', 'Agra', 'Kanpur', 'Meerut', 'Prayagraj', 'Gorakhpur', 'Bareilly'],
-  Punjab: ['Ludhiana', 'Amritsar', 'Patiala', 'Jalandhar', 'Bathinda', 'Sangrur', 'Moga'],
-  Haryana: ['Karnal', 'Hisar', 'Rohtak', 'Ambala', 'Kurukshetra', 'Sirsa', 'Panipat'],
-  Maharashtra: ['Pune', 'Nashik', 'Nagpur', 'Kolhapur', 'Solapur', 'Ahmednagar', 'Satara'],
-  'Madhya Pradesh': ['Indore', 'Bhopal', 'Ujjain', 'Jabalpur', 'Gwalior', 'Sagar', 'Sehore'],
-  Bihar: ['Patna', 'Gaya', 'Muzaffarpur', 'Bhagalpur', 'Darbhanga', 'Purnia', 'Nalanda'],
-  Gujarat: ['Ahmedabad', 'Rajkot', 'Surat', 'Vadodara', 'Junagadh', 'Anand', 'Bhavnagar'],
-  Rajasthan: ['Jaipur', 'Kota', 'Udaipur', 'Jodhpur', 'Bikaner', 'Alwar', 'Sri Ganganagar'],
-  'Tamil Nadu': ['Thanjavur', 'Coimbatore', 'Madurai', 'Salem', 'Erode', 'Tiruchirappalli'],
-  Karnataka: ['Bengaluru Rural', 'Mysuru', 'Belagavi', 'Mandya', 'Dharwad', 'Raichur'],
-  'Andhra Pradesh': ['Guntur', 'Krishna', 'East Godavari', 'West Godavari', 'Kurnool', 'Nellore'],
-  Telangana: ['Warangal', 'Nizamabad', 'Karimnagar', 'Khammam', 'Nalgonda', 'Medak'],
-  Odisha: ['Cuttack', 'Puri', 'Sambalpur', 'Balasore', 'Bargarh', 'Ganjam'],
-  Assam: ['Kamrup', 'Nagaon', 'Jorhat', 'Dibrugarh', 'Sonitpur', 'Barpeta'],
-};
+export { INDIAN_STATES_DISTRICTS } from './indiaLocations';
 
 export const SOIL_TYPES = [
   'Alluvial',

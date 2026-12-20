@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   Bell,
   Calculator,
@@ -22,30 +22,35 @@ import {
 } from 'lucide-react';
 import { AuthViews } from './components/AuthViews';
 import { BrandLogo } from './components/BrandLogo';
-import { CropModule } from './components/CropModule';
 import { DashboardHome } from './components/DashboardHome';
-import { DiseaseModule } from './components/DiseaseModule';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import {
-  GovtSchemesView,
-  HistoryView,
-  MyFarmView,
-  NotificationsView,
-  ProfitCalculatorView,
-} from './components/FarmTools';
-import { FertilizerModule } from './components/FertilizerModule';
 import { KrishiBotWidget } from './components/KrishiBotWidget';
-import { MarketModule } from './components/MarketModule';
-import { AdminDashboardView, SettingsAndProfileView } from './components/SettingsProfileAdmin';
-import { WeatherModule } from './components/WeatherModule';
 import { AppProvider, useApp, type NavPage } from './contexts/AppContext';
 import type { LanguageCode } from './lib/i18n';
+
+const CropModule = lazy(() => import('./components/CropModule').then((m) => ({ default: m.CropModule })));
+const DiseaseModule = lazy(() => import('./components/DiseaseModule').then((m) => ({ default: m.DiseaseModule })));
+const WeatherModule = lazy(() => import('./components/WeatherModule').then((m) => ({ default: m.WeatherModule })));
+const FertilizerModule = lazy(() => import('./components/FertilizerModule').then((m) => ({ default: m.FertilizerModule })));
+const MarketModule = lazy(() => import('./components/MarketModule').then((m) => ({ default: m.MarketModule })));
+const MyFarmView = lazy(() => import('./components/FarmTools').then((m) => ({ default: m.MyFarmView })));
+const ProfitCalculatorView = lazy(() => import('./components/FarmTools').then((m) => ({ default: m.ProfitCalculatorView })));
+const GovtSchemesView = lazy(() => import('./components/FarmTools').then((m) => ({ default: m.GovtSchemesView })));
+const NotificationsView = lazy(() => import('./components/FarmTools').then((m) => ({ default: m.NotificationsView })));
+const HistoryView = lazy(() => import('./components/FarmTools').then((m) => ({ default: m.HistoryView })));
+const SettingsAndProfileView = lazy(() =>
+  import('./components/SettingsProfileAdmin').then((m) => ({ default: m.SettingsAndProfileView }))
+);
+const AdminDashboardView = lazy(() =>
+  import('./components/SettingsProfileAdmin').then((m) => ({ default: m.AdminDashboardView }))
+);
 
 function KrishiAppShell() {
   const {
     authReady,
     firebaseUser,
     isGuest,
+    guestName,
     userProfile,
     isAdmin,
     activePage,
@@ -65,10 +70,10 @@ function KrishiAppShell() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f7faf7] dark:bg-[#071a10] text-[#0d2818] dark:text-[#f2faf5]">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#E9EFE6] dark:bg-[#1A241C] text-[#26362A] dark:text-[#EEF3EC]">
         <BrandLogo size="lg" />
         <div className="flex items-center gap-2 text-sm font-medium">
-          <Loader2 className="w-4 h-4 animate-spin text-[#16a34a]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#718F72]" />
           {t.loadingApp}
         </div>
       </div>
@@ -118,9 +123,9 @@ function KrishiAppShell() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#f7faf7] dark:bg-[#071a10] text-[#0d2818] dark:text-[#f2faf5]">
+    <div className="min-h-screen flex bg-[#E9EFE6] dark:bg-[#1A241C] text-[#26362A] dark:text-[#EEF3EC]">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col justify-between border-r border-emerald-900/10 dark:border-emerald-200/10 bg-white dark:bg-[#0b2416] p-5 sticky top-0 h-screen overflow-y-auto">
+      <aside className="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col justify-between border-r border-emerald-900/10 dark:border-emerald-200/10 bg-[#FAFCF8] dark:bg-[#212E24] p-5 sticky top-0 h-screen overflow-y-auto">
         <div className="space-y-6">
           <button
             onClick={() => navigate('dashboard')}
@@ -129,7 +134,7 @@ function KrishiAppShell() {
             <BrandLogo size="md" />
             <div>
               <div className="text-lg font-bold tracking-tight leading-none">KrishiAI</div>
-              <div className="text-[11px] text-[#15803d] dark:text-emerald-300 mt-0.5">
+              <div className="text-[11px] text-[#567257] dark:text-emerald-300 mt-0.5">
                 {t.tagline}
               </div>
             </div>
@@ -140,8 +145,8 @@ function KrishiAppShell() {
               onClick={() => navigate('dashboard')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
                 activePage === 'dashboard'
-                  ? 'bg-[#14532d] text-white'
-                  : 'hover:bg-emerald-50 dark:hover:bg-[#113220]'
+                  ? 'bg-[#718F72] text-white'
+                  : 'hover:bg-emerald-50 dark:hover:bg-[#2D3F31]'
               }`}
             >
               <Home className="w-4 h-4 shrink-0" />
@@ -160,8 +165,8 @@ function KrishiAppShell() {
                   onClick={() => navigate(item.page)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-[#14532d] text-white'
-                      : 'hover:bg-emerald-50 dark:hover:bg-[#113220]'
+                      ? 'bg-[#718F72] text-white'
+                      : 'hover:bg-emerald-50 dark:hover:bg-[#2D3F31]'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -182,8 +187,8 @@ function KrishiAppShell() {
                   onClick={() => navigate(item.page)}
                   className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-[#14532d] text-white'
-                      : 'hover:bg-emerald-50 dark:hover:bg-[#113220]'
+                      ? 'bg-[#718F72] text-white'
+                      : 'hover:bg-emerald-50 dark:hover:bg-[#2D3F31]'
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -202,8 +207,8 @@ function KrishiAppShell() {
                 onClick={() => navigate('admin')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
                   activePage === 'admin'
-                    ? 'bg-[#14532d] text-white'
-                    : 'text-[#15803d] dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-[#113220]'
+                    ? 'bg-[#718F72] text-white'
+                    : 'text-[#567257] dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-[#2D3F31]'
                 }`}
               >
                 <Shield className="w-4 h-4 shrink-0" />
@@ -217,19 +222,19 @@ function KrishiAppShell() {
           onClick={() => navigate('profile')}
           className="mt-6 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10 flex items-center gap-3 text-left w-full hover:opacity-85"
         >
-          <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-[#163d28] text-[#14532d] dark:text-emerald-200 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
+          <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-[#2D3F31] text-[#718F72] dark:text-emerald-200 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
             {userProfile?.photoUrl ? (
               <img src={userProfile.photoUrl} alt="Farmer" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
             ) : (
-              (userProfile?.fullName || (isGuest ? 'G' : 'F')).charAt(0).toUpperCase()
+              (userProfile?.fullName || guestName || (isGuest ? 'G' : 'F')).charAt(0).toUpperCase()
             )}
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold truncate">
-              {isGuest ? t.guestMode : userProfile?.fullName || t.farmerProfileLabel}
+              {isGuest ? guestName || t.guestMode : userProfile?.fullName || t.farmerProfileLabel}
             </div>
             <div className="text-[11px] opacity-65 truncate">
-              {isGuest ? t.limitedAccess : `${userProfile?.district || 'India'}`}
+              {isGuest ? (guestName ? t.farmer : t.limitedAccess) : `${userProfile?.district || 'India'}`}
             </div>
           </div>
         </button>
@@ -238,12 +243,12 @@ function KrishiAppShell() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         {/* Top Bar (3-zone clean contract) */}
-        <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0b2416]/90 backdrop-blur-md border-b border-emerald-900/10 dark:border-emerald-200/10 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#212E24]/90 backdrop-blur-md border-b border-emerald-900/10 dark:border-emerald-200/10 px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="md:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-emerald-50 dark:hover:bg-[#163d28]"
+              className="md:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-emerald-50 dark:hover:bg-[#2D3F31]"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -279,7 +284,7 @@ function KrishiAppShell() {
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
               aria-label="Language"
-              className="px-2.5 py-1.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-medium"
+              className="px-2.5 py-1.5 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-medium"
             >
               <option value="en">English</option>
               <option value="hi">हिन्दी</option>
@@ -289,7 +294,7 @@ function KrishiAppShell() {
             <button
               onClick={() => setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark')}
               aria-label="Toggle dark or light mode"
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15"
             >
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -297,7 +302,7 @@ function KrishiAppShell() {
             {isGuest ? (
               <button
                 onClick={exitGuestMode}
-                className="px-3.5 py-2 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 {t.login}
               </button>
@@ -305,7 +310,7 @@ function KrishiAppShell() {
               <button
                 onClick={() => navigate('profile')}
                 aria-label="Profile"
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-emerald-50 dark:bg-[#163d28] text-[#14532d] dark:text-emerald-200"
+                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-emerald-50 dark:bg-[#2D3F31] text-[#718F72] dark:text-emerald-200"
               >
                 <UserIcon className="w-4 h-4" />
               </button>
@@ -315,27 +320,36 @@ function KrishiAppShell() {
 
         {/* Active Page Viewport */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6">
-          {activePage === 'dashboard' && <DashboardHome />}
-          {activePage === 'crops' && <CropModule />}
-          {activePage === 'disease' && <DiseaseModule />}
-          {activePage === 'weather' && <WeatherModule />}
-          {activePage === 'fertilizer' && <FertilizerModule />}
-          {activePage === 'market' && <MarketModule />}
-          {activePage === 'my-farm' && <MyFarmView />}
-          {activePage === 'profit' && <ProfitCalculatorView />}
-          {activePage === 'schemes' && <GovtSchemesView />}
-          {activePage === 'notifications' && <NotificationsView />}
-          {activePage === 'history' && <HistoryView />}
-          {activePage === 'profile' && <SettingsAndProfileView initialTab="profile" />}
-          {activePage === 'settings' && <SettingsAndProfileView initialTab="settings" />}
-          {activePage === 'admin' && <AdminDashboardView />}
+          <Suspense
+            fallback={
+              <div className="min-h-[260px] flex items-center justify-center gap-2 text-sm text-emerald-950/70 dark:text-emerald-100/70">
+                <Loader2 className="w-5 h-5 animate-spin text-[#718F72]" />
+                <span>{t.loadingApp}</span>
+              </div>
+            }
+          >
+            {activePage === 'dashboard' && <DashboardHome />}
+            {activePage === 'crops' && <CropModule />}
+            {activePage === 'disease' && <DiseaseModule />}
+            {activePage === 'weather' && <WeatherModule />}
+            {activePage === 'fertilizer' && <FertilizerModule />}
+            {activePage === 'market' && <MarketModule />}
+            {activePage === 'my-farm' && <MyFarmView />}
+            {activePage === 'profit' && <ProfitCalculatorView />}
+            {activePage === 'schemes' && <GovtSchemesView />}
+            {activePage === 'notifications' && <NotificationsView />}
+            {activePage === 'history' && <HistoryView />}
+            {activePage === 'profile' && <SettingsAndProfileView initialTab="profile" />}
+            {activePage === 'settings' && <SettingsAndProfileView initialTab="settings" />}
+            {activePage === 'admin' && <AdminDashboardView />}
+          </Suspense>
         </main>
       </div>
 
       {/* Mobile Secondary Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex bg-black/45 backdrop-blur-xs">
-          <div className="w-72 bg-white dark:bg-[#0b2416] h-full p-5 flex flex-col justify-between overflow-y-auto">
+          <div className="w-72 bg-[#FAFCF8] dark:bg-[#212E24] h-full p-5 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-lg font-bold">{t.krishiAiMenu}</span>
@@ -351,7 +365,7 @@ function KrishiAppShell() {
                 <button
                   onClick={() => navigate('dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                    activePage === 'dashboard' ? 'bg-[#14532d] text-white' : ''
+                    activePage === 'dashboard' ? 'bg-[#718F72] text-white' : ''
                   }`}
                 >
                   <Home className="w-4 h-4" />
@@ -364,7 +378,7 @@ function KrishiAppShell() {
                       key={item.page}
                       onClick={() => navigate(item.page)}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                        activePage === item.page ? 'bg-[#14532d] text-white' : ''
+                        activePage === item.page ? 'bg-[#718F72] text-white' : ''
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -375,7 +389,7 @@ function KrishiAppShell() {
                 <button
                   onClick={() => navigate('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                    activePage === 'profile' ? 'bg-[#14532d] text-white' : ''
+                    activePage === 'profile' ? 'bg-[#718F72] text-white' : ''
                   }`}
                 >
                   <UserIcon className="w-4 h-4" />
@@ -385,7 +399,7 @@ function KrishiAppShell() {
                   <button
                     onClick={() => navigate('admin')}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                      activePage === 'admin' ? 'bg-[#14532d] text-white' : ''
+                      activePage === 'admin' ? 'bg-[#718F72] text-white' : ''
                     }`}
                   >
                     <Shield className="w-4 h-4" />
@@ -402,7 +416,7 @@ function KrishiAppShell() {
       {/* Fixed Bottom Navigation Bar (Mobile — Exact 5 Primary Sections) */}
       <nav
         aria-label="Primary Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0b2416]/95 backdrop-blur-md border-t border-emerald-900/12 dark:border-emerald-200/15 grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#212E24]/95 backdrop-blur-md border-t border-emerald-900/12 dark:border-emerald-200/15 grid grid-cols-5 items-center"
       >
         {bottomFiveNav.map((item) => {
           const Icon = item.icon;
@@ -413,7 +427,7 @@ function KrishiAppShell() {
               onClick={() => navigate(item.page)}
               className={`h-full flex flex-col items-center justify-center gap-1 transition-colors ${
                 active
-                  ? 'text-[#14532d] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-[#163d28]'
+                  ? 'text-[#718F72] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-[#2D3F31]'
                   : 'text-emerald-950/65 dark:text-emerald-100/65'
               }`}
             >
@@ -451,8 +465,8 @@ function ToastStack({
             t.type === 'error'
               ? 'bg-red-50 dark:bg-red-950 text-red-900 dark:text-red-100 border-red-300 dark:border-red-700'
               : t.type === 'success'
-              ? 'bg-emerald-50 dark:bg-[#14532d] text-[#0d2818] dark:text-white border-emerald-300 dark:border-emerald-600'
-              : 'bg-white dark:bg-[#0f2b1c] text-[#0d2818] dark:text-white border-emerald-900/15 dark:border-emerald-200/20'
+              ? 'bg-emerald-50 dark:bg-[#718F72] text-[#26362A] dark:text-white border-emerald-300 dark:border-emerald-600'
+              : 'bg-[#FAFCF8] dark:bg-[#253429] text-[#26362A] dark:text-white border-emerald-900/15 dark:border-emerald-200/20'
           }`}
         >
           {t.message}

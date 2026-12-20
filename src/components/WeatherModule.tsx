@@ -95,8 +95,8 @@ export function WeatherModule() {
     try {
       const url =
         params.lat !== undefined && params.lon !== undefined
-          ? `/api/weather?lat=${params.lat}&lon=${params.lon}`
-          : `/api/weather?q=${encodeURIComponent(params.q || 'Kolkata')}`;
+          ? `/api/weather?lat=${params.lat}&lon=${params.lon}&lang=${language}`
+          : `/api/weather?q=${encodeURIComponent(params.q || 'Kolkata')}&lang=${language}`;
       const res = await fetch(url);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Weather request failed.');
@@ -135,7 +135,7 @@ export function WeatherModule() {
       loadWeather({ q: searchText }, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     const nextLabel =
@@ -169,15 +169,28 @@ export function WeatherModule() {
     }
     const next = !userProfile.weatherAlertsEnabled;
     await updateUserProfile(firebaseUser.uid, { weatherAlertsEnabled: next });
-    await refreshUserData();
-    notify('success', next ? 'Weather alerts enabled.' : 'Weather alerts paused.');
+    await refreshUserData(true);
+    notify(
+      'success',
+      language === 'hi'
+        ? next
+          ? 'मौसम अलर्ट चालू किए गए।'
+          : 'मौसम अलर्ट बंद किए गए।'
+        : language === 'bn'
+        ? next
+          ? 'আবহাওয়া সতর্কতা চালু হয়েছে।'
+          : 'আবহাওয়া সতর্কতা বন্ধ হয়েছে।'
+        : next
+        ? 'Weather alerts enabled.'
+        : 'Weather alerts paused.'
+    );
   };
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+          <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
             {t.weatherSubheading}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.weatherTitle}</h1>
@@ -197,22 +210,22 @@ export function WeatherModule() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t.searchCityPlaceholder}
-              className="pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 text-sm w-56"
+              className="pl-9 pr-3 py-2 rounded-xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/15 dark:border-emerald-200/15 text-sm w-56"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold transition-colors"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-xs font-semibold transition-colors"
           >
             {t.search}
           </button>
           <button
             type="button"
             onClick={handleUseGps}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
           >
-            <Compass className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
+            <Compass className="w-4 h-4 text-[#567257] dark:text-emerald-300" />
             {t.gpsLabel}
           </button>
         </form>
@@ -225,8 +238,8 @@ export function WeatherModule() {
       )}
 
       {loading && !report && (
-        <div className="p-12 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 flex items-center justify-center gap-3 text-sm">
-          <Loader2 className="w-5 h-5 animate-spin text-[#16a34a]" />
+        <div className="p-12 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 flex items-center justify-center gap-3 text-sm">
+          <Loader2 className="w-5 h-5 animate-spin text-[#718F72]" />
           {t.fetchingWeather}
         </div>
       )}
@@ -257,7 +270,7 @@ export function WeatherModule() {
 
           {/* Current Metrics + Farming Advisory */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-5">
+            <div className="lg:col-span-6 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-5">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
@@ -265,13 +278,13 @@ export function WeatherModule() {
                   </div>
                   <h2 className="text-xl font-bold mt-0.5">{report.locationName}</h2>
                 </div>
-                <CloudSun className="w-8 h-8 text-[#16a34a]" />
+                <CloudSun className="w-8 h-8 text-[#718F72]" />
               </div>
 
               <div className="flex items-baseline gap-4">
                 <div className="text-5xl font-bold tabular-nums">{report.current.temperature}°C</div>
                 <div className="text-sm">
-                  <div className="font-semibold text-[#15803d] dark:text-emerald-300">
+                  <div className="font-semibold text-[#567257] dark:text-emerald-300">
                     {translateWeatherCondition(report.current.condition, language)}
                   </div>
                   <div className="text-xs text-emerald-950/65 dark:text-emerald-100/65 tabular-nums">
@@ -311,32 +324,32 @@ export function WeatherModule() {
             </div>
 
             {/* Farming Advisory Card */}
-            <div className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+            <div className="lg:col-span-6 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold">{t.farmingWeatherAdvice}</h3>
                 <button
                   onClick={toggleWeatherAlerts}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#567257] dark:text-emerald-300 hover:underline"
                 >
                   <Bell className="w-3.5 h-3.5" />
                   {t.alertsLabel}: {userProfile?.weatherAlertsEnabled === false ? t.offLabel : t.onLabel}
                 </button>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1">
-                <div className="text-xs font-semibold text-[#15803d] dark:text-emerald-300">
+              <div className="p-4 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C] space-y-1">
+                <div className="text-xs font-semibold text-[#567257] dark:text-emerald-300">
                   {t.bestIrrigationWindow}
                 </div>
                 <p className="text-sm">{report.farmingAdvice.irrigationWindow}</p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] space-y-1">
+              <div className="p-4 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C] space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold">{t.sprayingConditions}</span>
                   <span
                     className={`text-xs font-bold ${
                       report.farmingAdvice.sprayingCondition === 'Suitable'
-                        ? 'text-[#16a34a]'
+                        ? 'text-[#718F72]'
                         : report.farmingAdvice.sprayingCondition === 'Caution'
                         ? 'text-amber-600'
                         : 'text-red-600'
@@ -357,7 +370,7 @@ export function WeatherModule() {
           </div>
 
           {/* Hourly Forecast Chart */}
-          <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+          <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">{t.hourlyChartTitle}</h3>
               <span className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
@@ -375,8 +388,8 @@ export function WeatherModule() {
                     type="monotone"
                     dataKey="temp"
                     name={t.tempUnitChart}
-                    stroke="#16a34a"
-                    fill="#16a34a"
+                    stroke="#718F72"
+                    fill="#718F72"
                     fillOpacity={0.18}
                   />
                   <Area
@@ -393,7 +406,7 @@ export function WeatherModule() {
           </div>
 
           {/* 7-Day Forecast Table */}
-          <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+          <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <h3 className="text-lg font-bold">{t.sevenDayForecastTitle}</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">

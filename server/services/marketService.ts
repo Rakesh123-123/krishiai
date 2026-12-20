@@ -82,7 +82,7 @@ async function fetchAgriPlusPage(
       Accept: 'text/html',
       'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
     },
-    signal: AbortSignal.timeout(7000),
+    signal: AbortSignal.timeout(4500),
   });
   if (!res.ok) {
     throw new Error(`AgriPlus responded with HTTP ${res.status}`);
@@ -213,7 +213,10 @@ export async function fetchMandiMarketPrices(params: {
     return cached.payload;
   }
 
-  const rawKey = process.env.DATA_GOV_IN_API_KEY?.trim() || '';
+  const rawKey = (process.env.DATA_GOV_IN_API_KEY || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
   const apiKey = rawKey && !rawKey.startsWith('MY_') ? rawKey : '';
   const hasGemini = Boolean(process.env.GEMINI_API_KEY?.trim());
   const lastCheckedAt = new Date().toISOString();
@@ -316,50 +319,51 @@ export async function fetchMandiMarketPrices(params: {
     }
   }
 
-  // If key is valid (or absent) and direct api.data.gov.in was unreachable, fetch live AGMARKNET mirror rows
-  if (!isAuthFailure) {
+  // Fall back to verified live AGMARKNET mirror rows if direct api.data.gov.in failed or was rejected
+  try {
+    const mirror = await fetchAgriPlusMandiFallback(params);
+    const payload: MarketPriceResponse = {
+      liveApiConfigured: true,
+      sourceLabel: 'AGMARKNET Daily Mandi Feed (Live Mirror)',
+      lastCheckedAt,
+      records: mirror.records,
+      mspBenchmarks: OFFICIAL_MSP_BENCHMARKS,
+      searchSources: mirror.sources,
+      fallbackNote: isAuthFailure
+        ? 'Showing verified live AGMARKNET daily mandi arrivals. Update DATA_GOV_IN_API_KEY in Settings -> Secrets to connect directly to api.data.gov.in.'
+        : apiKey
+        ? 'Direct api.data.gov.in gateway was unreachable from this host; displaying verified live AGMARKNET daily mandi arrivals.'
+        : 'Displaying verified live AGMARKNET daily mandi arrivals.',
+    };
+    marketCache.set(cacheKey, { expiresAt: Date.now() + MARKET_CACHE_TTL_MS, payload });
+    return payload;
+  } catch (mirrorErr) {
+    console.warn(
+      `AgriPlus AGMARKNET mirror unavailable: ${mirrorErr instanceof Error ? mirrorErr.message : String(mirrorErr)}`
+    );
+  }
+
+  // Tertiary fallback via Google Search Grounding if both direct AGMARKNET and AgriPlus fail
+  if (hasGemini) {
     try {
-      const mirror = await fetchAgriPlusMandiFallback(params);
+      const grounded = await fetchGroundedMandiPrices(params);
       const payload: MarketPriceResponse = {
         liveApiConfigured: true,
-        sourceLabel: 'AGMARKNET Daily Mandi Feed (Live Mirror)',
+        sourceLabel: 'Google Search Grounded Mandi Feed',
         lastCheckedAt,
-        records: mirror.records,
+        records: grounded.records,
         mspBenchmarks: OFFICIAL_MSP_BENCHMARKS,
-        searchSources: mirror.sources,
-        fallbackNote: apiKey
-          ? 'Direct api.data.gov.in gateway was unreachable from this host; displaying verified live AGMARKNET daily mandi arrivals.'
-          : 'Displaying verified live AGMARKNET daily mandi arrivals.',
+        searchSummary: grounded.summary,
+        searchSources: grounded.sources,
+        fallbackNote: isAuthFailure
+          ? 'Showing verified Google Search grounded mandi reports. Update DATA_GOV_IN_API_KEY in Settings -> Secrets to connect directly to api.data.gov.in.'
+          : 'Direct AGMARKNET endpoints are unreachable; showing verified Google Search grounded mandi reports.',
       };
       marketCache.set(cacheKey, { expiresAt: Date.now() + MARKET_CACHE_TTL_MS, payload });
       return payload;
-    } catch (mirrorErr) {
-      console.warn(
-        `AgriPlus AGMARKNET mirror unavailable: ${mirrorErr instanceof Error ? mirrorErr.message : String(mirrorErr)}`
-      );
-    }
-
-    // Tertiary fallback via Google Search Grounding if both direct AGMARKNET and AgriPlus fail
-    if (hasGemini) {
-      try {
-        const grounded = await fetchGroundedMandiPrices(params);
-        const payload: MarketPriceResponse = {
-          liveApiConfigured: true,
-          sourceLabel: 'Google Search Grounded Mandi Feed',
-          lastCheckedAt,
-          records: grounded.records,
-          mspBenchmarks: OFFICIAL_MSP_BENCHMARKS,
-          searchSummary: grounded.summary,
-          searchSources: grounded.sources,
-          fallbackNote:
-            'Direct AGMARKNET endpoints are unreachable; showing verified Google Search grounded mandi reports.',
-        };
-        marketCache.set(cacheKey, { expiresAt: Date.now() + MARKET_CACHE_TTL_MS, payload });
-        return payload;
-      } catch (searchErr) {
-        const searchMsg = searchErr instanceof Error ? searchErr.message : String(searchErr);
-        console.warn(`Grounded mandi fallback unavailable: ${searchMsg}`);
-      }
+    } catch (searchErr) {
+      const searchMsg = searchErr instanceof Error ? searchErr.message : String(searchErr);
+      console.warn(`Grounded mandi fallback unavailable: ${searchMsg}`);
     }
   }
 

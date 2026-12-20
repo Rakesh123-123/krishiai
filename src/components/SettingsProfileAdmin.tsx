@@ -91,6 +91,14 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
   const [supportMessage, setSupportMessage] = useState('');
   const [sendingSupport, setSendingSupport] = useState(false);
 
+  // Inline delete confirmation (replaces blocking window.confirm)
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    setSubTab(initialTab === 'settings' ? 'settings' : 'profile');
+  }, [initialTab]);
+
   useEffect(() => {
     if (userProfile) {
       setFullName(userProfile.fullName);
@@ -131,7 +139,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
           true
         );
       }
-      await refreshUserData();
+      await refreshUserData(true);
       notify('success', 'Farmer profile updated.');
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Failed to save profile.');
@@ -171,7 +179,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
 
   const handleDeleteAccount = async () => {
     if (!firebaseUser) return;
-    if (!window.confirm('Are you sure you want to permanently delete your KrishiAI profile?')) return;
+    setDeletingAccount(true);
     try {
       await deleteUserProfileDoc(firebaseUser.uid);
       await deleteUser(firebaseUser);
@@ -181,6 +189,9 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
         'error',
         err instanceof Error ? err.message : 'Please re-login before deleting your account.'
       );
+    } finally {
+      setDeletingAccount(false);
+      setConfirmingDelete(false);
     }
   };
 
@@ -213,7 +224,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+          <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
             {t.profileSubheading}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.profileTitle}</h1>
@@ -231,7 +242,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
               onClick={() => setSubTab(tabItem.id as typeof subTab)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                 subTab === tabItem.id
-                  ? 'bg-white dark:bg-[#163d28] text-[#14532d] dark:text-white shadow-xs'
+                  ? 'bg-[#FAFCF8] dark:bg-[#2D3F31] text-[#718F72] dark:text-white shadow-xs'
                   : 'text-emerald-950/70 dark:text-emerald-100/70'
               }`}
             >
@@ -244,14 +255,14 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
       {subTab === 'profile' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {isGuest || !firebaseUser ? (
-            <div className="lg:col-span-12 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-8 space-y-4">
+            <div className="lg:col-span-12 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-8 space-y-4">
               <h2 className="text-xl font-bold">{t.guestSessionActive}</h2>
               <p className="text-sm text-emerald-950/75 dark:text-emerald-100/75">
                 {t.guestProfileDesc}
               </p>
               <button
                 onClick={exitGuestMode}
-                className="px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
+                className="px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold"
               >
                 {t.goToLogin}
               </button>
@@ -260,10 +271,10 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
             <>
               <form
                 onSubmit={handleSaveProfile}
-                className="lg:col-span-7 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+                className="lg:col-span-7 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
               >
                 <div className="flex items-center gap-4 pb-4 border-b border-emerald-900/10 dark:border-emerald-200/10">
-                  <div className="w-16 h-16 rounded-2xl bg-[#14532d] text-white flex items-center justify-center text-xl font-bold overflow-hidden shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-[#718F72] text-white flex items-center justify-center text-xl font-bold overflow-hidden shrink-0">
                     {photoUrl ? (
                       <img src={photoUrl} alt={fullName} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
@@ -299,7 +310,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                     />
                   </div>
                   <div>
@@ -308,7 +319,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                       type="tel"
                       value={mobile}
                       onChange={(e) => setMobile(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                     />
                   </div>
                   <div>
@@ -320,7 +331,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                         setStateName(s);
                         setDistrictName((INDIAN_STATES_DISTRICTS[s] || ['Central'])[0]);
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                     >
                       {Object.keys(INDIAN_STATES_DISTRICTS).map((s) => (
                         <option key={s} value={s}>{s}</option>
@@ -332,7 +343,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     <select
                       value={districtName}
                       onChange={(e) => setDistrictName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                     >
                       {districts.map((d) => (
                         <option key={d} value={d}>{d}</option>
@@ -345,7 +356,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                       type="text"
                       value={farmLocation}
                       onChange={(e) => setFarmLocation(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                     />
                   </div>
                   <div>
@@ -355,7 +366,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                       step="0.1"
                       value={landArea}
                       onChange={(e) => setLandArea(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm tabular-nums"
                     />
                   </div>
                 </div>
@@ -367,14 +378,14 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     value={photoUrl}
                     onChange={(e) => setPhotoUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold"
                 >
                   {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
                   {t.saveProfileBtn}
@@ -384,10 +395,10 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
               <div className="lg:col-span-5 space-y-6">
                 <form
                   onSubmit={handleChangePassword}
-                  className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+                  className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
                 >
                   <h3 className="text-base font-bold flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
+                    <Lock className="w-4 h-4 text-[#567257] dark:text-emerald-300" />
                     {t.changePasswordTitle}
                   </h3>
                   <input
@@ -396,7 +407,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder={t.newPassPlaceholder}
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                   />
                   <input
                     type="password"
@@ -404,34 +415,66 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     placeholder={t.confirmPassPlaceholder}
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                   />
                   <button
                     type="submit"
                     disabled={changingPass}
-                    className="w-full min-h-[40px] rounded-xl bg-emerald-50 dark:bg-[#163d28] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
+                    className="w-full min-h-[40px] rounded-xl bg-emerald-50 dark:bg-[#2D3F31] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
                   >
                     {changingPass ? t.updatingLabel : t.updatePasswordBtn}
                   </button>
                 </form>
 
-                <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
+                <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
                   <h3 className="text-base font-bold">{t.sessionControlTitle}</h3>
                   <div className="flex flex-wrap gap-3">
                     <button
                       onClick={logoutUser}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
                     >
                       <LogOut className="w-4 h-4" />
                       {t.logout}
                     </button>
-                    <button
-                      onClick={handleDeleteAccount}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      {t.deleteAccountBtn}
-                    </button>
+                    {!confirmingDelete ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingDelete(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        {t.deleteAccountBtn}
+                      </button>
+                    ) : (
+                      <div className="w-full p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 space-y-2.5">
+                        <p className="text-xs text-red-800 dark:text-red-200 font-medium">
+                          {language === 'hi'
+                            ? 'क्या आप वाकई अपना KrishiAI खाता हमेशा के लिए हटाना चाहते हैं?'
+                            : language === 'bn'
+                            ? 'আপনি কি নিশ্চিত যে আপনি স্থায়ীভাবে আপনার KrishiAI অ্যাকাউন্ট মুছে ফেলতে চান?'
+                            : 'Permanently delete your KrishiAI profile and account?'}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={deletingAccount}
+                            onClick={handleDeleteAccount}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold disabled:opacity-60"
+                          >
+                            {deletingAccount && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                            {language === 'hi' ? 'हाँ, हटाएं' : language === 'bn' ? 'হ্যাঁ, মুছুন' : 'Confirm Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingAccount}
+                            onClick={() => setConfirmingDelete(false)}
+                            className="px-3 py-1.5 rounded-lg bg-[#FAFCF8] dark:bg-[#212E24] border border-emerald-900/15 dark:border-emerald-200/15 text-xs font-semibold"
+                          >
+                            {t.cancel}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -441,7 +484,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
       )}
 
       {subTab === 'settings' && (
-        <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-6 max-w-3xl">
+        <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-6 max-w-3xl">
           <div className="space-y-2">
             <h3 className="text-base font-bold">{t.themePrefTitle}</h3>
             <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
@@ -454,8 +497,8 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                   onClick={() => setThemeMode(mode)}
                   className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                     themeMode === mode
-                      ? 'bg-[#14532d] text-white border-[#14532d]'
-                      : 'bg-[#f7faf7] dark:bg-[#071a10] border-emerald-900/15 dark:border-emerald-200/15'
+                      ? 'bg-[#718F72] text-white border-[#718F72]'
+                      : 'bg-[#E9EFE6] dark:bg-[#1A241C] border-emerald-900/15 dark:border-emerald-200/15'
                   }`}
                 >
                   {mode === 'light' ? t.themeLight : mode === 'dark' ? t.themeDark : t.themeSystem}{' '}
@@ -478,8 +521,8 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
                   onClick={() => setLanguage(l.code as LanguageCode)}
                   className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                     language === l.code
-                      ? 'bg-[#14532d] text-white border-[#14532d]'
-                      : 'bg-[#f7faf7] dark:bg-[#071a10] border-emerald-900/15 dark:border-emerald-200/15'
+                      ? 'bg-[#718F72] text-white border-[#718F72]'
+                      : 'bg-[#E9EFE6] dark:bg-[#1A241C] border-emerald-900/15 dark:border-emerald-200/15'
                   }`}
                 >
                   {l.label}
@@ -491,28 +534,28 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
           {firebaseUser && userProfile && (
             <div className="space-y-3 pt-4 border-t border-emerald-900/10 dark:border-emerald-200/10">
               <h3 className="text-base font-bold">{t.notifPrefsTitle}</h3>
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] text-sm cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] text-sm cursor-pointer">
                 <span>{t.weatherStormAlerts}</span>
                 <input
                   type="checkbox"
                   checked={userProfile.weatherAlertsEnabled}
                   onChange={async (e) => {
                     await updateUserProfile(firebaseUser.uid, { weatherAlertsEnabled: e.target.checked });
-                    refreshUserData();
+                    refreshUserData(true);
                   }}
-                  className="accent-[#15803d]"
+                  className="accent-[#567257]"
                 />
               </label>
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] text-sm cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] text-sm cursor-pointer">
                 <span>{t.mandiPriceAlerts}</span>
                 <input
                   type="checkbox"
                   checked={userProfile.priceAlertsEnabled}
                   onChange={async (e) => {
                     await updateUserProfile(firebaseUser.uid, { priceAlertsEnabled: e.target.checked });
-                    refreshUserData();
+                    refreshUserData(true);
                   }}
-                  className="accent-[#15803d]"
+                  className="accent-[#567257]"
                 />
               </label>
             </div>
@@ -521,10 +564,10 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
       )}
 
       {subTab === 'legal' && (
-        <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-5 max-w-3xl text-sm">
+        <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-5 max-w-3xl text-sm">
           <div>
             <h3 className="text-lg font-bold flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#16a34a]" /> {t.privacyPolicyTitle}
+              <FileText className="w-4 h-4 text-[#718F72]" /> {t.privacyPolicyTitle}
             </h3>
             <p className="text-xs text-emerald-950/75 dark:text-emerald-100/75 mt-1.5 leading-relaxed">
               {t.privacyPolicyBody}
@@ -541,9 +584,9 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
 
       {subTab === 'support' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+          <div className="lg:col-span-6 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <h3 className="text-lg font-bold flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-[#16a34a]" /> {t.helpCentreTitle}
+              <HelpCircle className="w-5 h-5 text-[#718F72]" /> {t.helpCentreTitle}
             </h3>
             <div className="space-y-3 text-xs">
               <div>
@@ -563,7 +606,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
 
           <form
             onSubmit={handleSendSupport}
-            className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
+            className="lg:col-span-6 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4"
           >
             <h3 className="text-lg font-bold">{t.contactSupportTitle}</h3>
             <input
@@ -572,7 +615,7 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
               value={supportSubject}
               onChange={(e) => setSupportSubject(e.target.value)}
               placeholder={t.supportSubjectPlaceholder}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
             <textarea
               required
@@ -580,12 +623,12 @@ export function SettingsAndProfileView({ initialTab = 'profile' }: { initialTab?
               value={supportMessage}
               onChange={(e) => setSupportMessage(e.target.value)}
               placeholder={t.supportMsgPlaceholder}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
             />
             <button
               type="submit"
               disabled={sendingSupport}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold"
             >
               {sendingSupport ? t.submittingLabel : t.sendSupportTicket}
             </button>
@@ -648,7 +691,7 @@ export function AdminDashboardView() {
 
   if (!isAdmin) {
     return (
-      <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-red-300 dark:border-red-800 p-8 text-center space-y-2">
+      <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-red-300 dark:border-red-800 p-8 text-center space-y-2">
         <Shield className="w-10 h-10 text-red-600 mx-auto" />
         <h2 className="text-xl font-bold">Access Restricted</h2>
         <p className="text-sm text-emerald-950/75 dark:text-emerald-100/75">
@@ -705,7 +748,7 @@ export function AdminDashboardView() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+        <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
           Role-Based Administration &amp; Telemetry
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold mt-1">Admin Control Dashboard</h1>
@@ -713,28 +756,28 @@ export function AdminDashboardView() {
 
       {loading ? (
         <div className="p-8 flex items-center gap-2 text-sm">
-          <Loader2 className="w-4 h-4 animate-spin text-[#16a34a]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#718F72]" />
           Loading admin analytics...
         </div>
       ) : (
         <>
           {/* KPIs */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
+            <div className="rounded-2xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
               <div className="text-xs opacity-70">Total Registered Farmers</div>
               <div className="text-3xl font-bold tabular-nums mt-1">{users.length}</div>
             </div>
-            <div className="rounded-2xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
+            <div className="rounded-2xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
               <div className="text-xs opacity-70">Active Accounts</div>
-              <div className="text-3xl font-bold tabular-nums mt-1 text-[#16a34a]">
+              <div className="text-3xl font-bold tabular-nums mt-1 text-[#718F72]">
                 {users.filter((u) => u.accountStatus === 'active').length}
               </div>
             </div>
-            <div className="rounded-2xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
+            <div className="rounded-2xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
               <div className="text-xs opacity-70">AI Calls Logged</div>
               <div className="text-3xl font-bold tabular-nums mt-1">{aiLogs.length}</div>
             </div>
-            <div className="rounded-2xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
+            <div className="rounded-2xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-5">
               <div className="text-xs opacity-70">Market API Status</div>
               <div className="text-sm font-bold mt-2">
                 {healthStatus?.marketApiConfigured ? 'AGMARKNET Connected' : 'Key Not Configured'}
@@ -744,7 +787,7 @@ export function AdminDashboardView() {
 
           {/* AI Usage Chart + User Management */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
+            <div className="lg:col-span-5 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
               <h2 className="text-lg font-bold">AI Module Usage Analytics</h2>
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -753,15 +796,15 @@ export function AdminDashboardView() {
                     <XAxis dataKey="feature" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="count" name="Calls" fill="#16a34a" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="count" name="Calls" fill="#718F72" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+            <div className="lg:col-span-7 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#16a34a]" />
+                <Users className="w-5 h-5 text-[#718F72]" />
                 Farmer User Management
               </h2>
               <div className="overflow-x-auto max-h-64">
@@ -791,7 +834,7 @@ export function AdminDashboardView() {
                               loadAdminData();
                               notify('success', `User ${nextStatus}.`);
                             }}
-                            className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
+                            className="text-xs font-semibold text-[#567257] dark:text-emerald-300 hover:underline"
                           >
                             {u.accountStatus === 'active' ? 'Suspend' : 'Activate'}
                           </button>
@@ -808,14 +851,14 @@ export function AdminDashboardView() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form
               onSubmit={handlePublishArticle}
-              className="lg:col-span-6 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3"
+              className="lg:col-span-6 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3"
             >
               <h2 className="text-lg font-bold">Publish Farming Article / Crop Guide</h2>
               <div className="grid grid-cols-2 gap-3">
                 <select
                   value={artCategory}
                   onChange={(e) => setArtCategory(e.target.value as typeof artCategory)}
-                  className="px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                  className="px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                 >
                   <option value="tip">Farming Tip</option>
                   <option value="crop_guide">Crop Information</option>
@@ -827,7 +870,7 @@ export function AdminDashboardView() {
                   value={artCropTag}
                   onChange={(e) => setArtCropTag(e.target.value)}
                   placeholder="Crop tag (e.g. Paddy)"
-                  className="px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                  className="px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                 />
               </div>
               <input
@@ -836,7 +879,7 @@ export function AdminDashboardView() {
                 value={artTitle}
                 onChange={(e) => setArtTitle(e.target.value)}
                 placeholder="Article title"
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
               <input
                 type="text"
@@ -844,7 +887,7 @@ export function AdminDashboardView() {
                 value={artSummary}
                 onChange={(e) => setArtSummary(e.target.value)}
                 placeholder="One-line summary shown on dashboard"
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
               <textarea
                 required
@@ -852,11 +895,11 @@ export function AdminDashboardView() {
                 value={artContent}
                 onChange={(e) => setArtContent(e.target.value)}
                 placeholder="Detailed farming guidance..."
-                className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
               />
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold"
+                className="px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-xs font-semibold"
               >
                 Publish Article
               </button>
@@ -886,13 +929,13 @@ export function AdminDashboardView() {
             <div className="lg:col-span-6 space-y-6">
               <form
                 onSubmit={handleSendAlert}
-                className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3"
+                className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3"
               >
                 <h2 className="text-lg font-bold">Send Notification to Farmer</h2>
                 <select
                   value={targetUserId}
                   onChange={(e) => setTargetUserId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                 >
                   {users.map((u) => (
                     <option key={u.uid} value={u.uid}>
@@ -906,7 +949,7 @@ export function AdminDashboardView() {
                   value={alertTitle}
                   onChange={(e) => setAlertTitle(e.target.value)}
                   placeholder="Alert title"
-                  className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                 />
                 <input
                   type="text"
@@ -914,19 +957,19 @@ export function AdminDashboardView() {
                   value={alertMsg}
                   onChange={(e) => setAlertMsg(e.target.value)}
                   placeholder="Alert message"
-                  className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+                  className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-xs font-semibold"
+                  className="px-5 py-2.5 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-xs font-semibold"
                 >
                   Send Alert
                 </button>
               </form>
 
-              <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
+              <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-3">
                 <h3 className="text-base font-bold flex items-center gap-2">
-                  <UserCheck className="w-4 h-4 text-[#16a34a]" />
+                  <UserCheck className="w-4 h-4 text-[#718F72]" />
                   Support Tickets ({tickets.length})
                 </h3>
                 {tickets.length === 0 ? (
@@ -946,12 +989,12 @@ export function AdminDashboardView() {
                               loadAdminData();
                               notify('success', 'Ticket marked resolved.');
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-[#163d28] font-semibold shrink-0"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-[#2D3F31] font-semibold shrink-0"
                           >
                             Resolve
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[#16a34a] shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[#718F72] shrink-0">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Resolved
                           </span>
                         )}

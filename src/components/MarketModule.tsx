@@ -121,7 +121,7 @@ export function MarketModule() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-xs font-medium text-[#15803d] dark:text-emerald-300">
+        <div className="text-xs font-medium text-[#567257] dark:text-emerald-300">
           {t.marketSubheading}
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold mt-1">{t.marketTitle}</h1>
@@ -133,14 +133,14 @@ export function MarketModule() {
           e.preventDefault();
           loadMarketData();
         }}
-        className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+        className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
       >
         <div>
           <label className="block text-xs font-medium mb-1">{t.cropCommodity}</label>
           <select
             value={commodityFilter}
             onChange={(e) => setCommodityFilter(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+            className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
           >
             {commodities.map((c) => (
               <option key={c} value={c}>{c === 'All' ? t.allLabel : c}</option>
@@ -153,7 +153,7 @@ export function MarketModule() {
           <select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+            className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
           >
             <option value="All">{t.allStates}</option>
             {Object.keys(INDIAN_STATES_DISTRICTS).map((s) => (
@@ -169,14 +169,14 @@ export function MarketModule() {
             value={districtFilter}
             onChange={(e) => setDistrictFilter(e.target.value)}
             placeholder={t.districtPlaceholder}
-            className="w-full px-3 py-2 rounded-xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
+            className="w-full px-3 py-2 rounded-xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/15 dark:border-emerald-200/15 text-sm"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="min-h-[40px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#14532d] hover:bg-[#166534] text-white text-sm font-semibold transition-colors"
+          className="min-h-[40px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#718F72] hover:bg-[#5D7A5E] text-white text-sm font-semibold transition-colors"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
           {t.fetchPrices}
@@ -220,10 +220,10 @@ export function MarketModule() {
 
       {/* Live AGMARKNET or Grounded Mandi Prices */}
       {data && data.liveApiConfigured && !data.apiError && (
-        <div className="rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+        <div className="rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <Store className="w-5 h-5 text-[#16a34a]" />
+              <Store className="w-5 h-5 text-[#718F72]" />
               {t.liveMandiPrices} ({data.sourceLabel})
             </h2>
             <span className="text-xs text-emerald-950/60 dark:text-emerald-100/60">
@@ -232,8 +232,8 @@ export function MarketModule() {
           </div>
 
           {data.fallbackNote && (
-            <div className="flex items-start gap-2 rounded-2xl bg-[#f7faf7] dark:bg-[#071a10] border border-emerald-900/10 dark:border-emerald-200/10 px-3.5 py-2.5 text-xs text-emerald-950/75 dark:text-emerald-100/75">
-              <Info className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-2xl bg-[#E9EFE6] dark:bg-[#1A241C] border border-emerald-900/10 dark:border-emerald-200/10 px-3.5 py-2.5 text-xs text-emerald-950/75 dark:text-emerald-100/75">
+              <Info className="w-4 h-4 text-[#718F72] shrink-0 mt-0.5" />
               <span>{data.fallbackNote}</span>
             </div>
           )}
@@ -255,7 +255,7 @@ export function MarketModule() {
                   href={src.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f0f7f1] dark:bg-[#163d28] hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-medium text-[#14532d] dark:text-emerald-200 transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EEF3EC] dark:bg-[#2D3F31] hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-medium text-[#718F72] dark:text-emerald-200 transition-colors"
                 >
                   <span className="truncate max-w-[200px]">{src.title}</span>
                   <ExternalLink className="w-3 h-3 shrink-0" />
@@ -292,23 +292,23 @@ export function MarketModule() {
                       </td>
                       <td className="py-3 pr-4">
                         <div className="font-medium flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-[#16a34a]" /> {r.market}
+                          <MapPin className="w-3.5 h-3.5 text-[#718F72]" /> {r.market}
                         </div>
                         <div className="text-xs opacity-70">{r.district}, {r.state}</div>
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums">₹{r.minPrice}</td>
                       <td className="py-3 pr-4 text-right tabular-nums">₹{r.maxPrice}</td>
-                      <td className="py-3 pr-4 text-right tabular-nums font-bold text-[#15803d] dark:text-emerald-300">
+                      <td className="py-3 pr-4 text-right tabular-nums font-bold text-[#567257] dark:text-emerald-300">
                         ₹{r.modalPrice}
                       </td>
                       <td className="py-3 pr-4 text-xs tabular-nums">{r.arrivalDate}</td>
                       <td className="py-3 text-right">
                         <button
                           onClick={() => handleSaveFavorite('market', `${r.market} — ${r.commodity}`, r.modalPrice)}
-                          className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-[#163d28]"
+                          className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-[#2D3F31]"
                           title={t.save}
                         >
-                          <BookmarkPlus className="w-4 h-4 text-[#15803d] dark:text-emerald-300" />
+                          <BookmarkPlus className="w-4 h-4 text-[#567257] dark:text-emerald-300" />
                         </button>
                       </td>
                     </tr>
@@ -323,11 +323,11 @@ export function MarketModule() {
       {/* Official MSP Reference Comparison Chart & Table */}
       {data && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+          <div className="lg:col-span-7 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-[#16a34a]" />
+                  <TrendingUp className="w-5 h-5 text-[#718F72]" />
                   {t.mspScheduleTitle}
                 </h2>
                 <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
@@ -344,7 +344,7 @@ export function MarketModule() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="previousMspInrPerQtl" name={t.prevMsp} fill="#94a3b8" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="mspInrPerQtl" name={t.currMsp} fill="#16a34a" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="mspInrPerQtl" name={t.currMsp} fill="#718F72" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -366,13 +366,13 @@ export function MarketModule() {
                       <td className="py-2.5 pr-3 font-semibold">{m.crop}</td>
                       <td className="py-2.5 pr-3">{translateSeason(m.season, language)}</td>
                       <td className="py-2.5 pr-3 text-right tabular-nums">₹{m.previousMspInrPerQtl}</td>
-                      <td className="py-2.5 pr-3 text-right tabular-nums font-bold text-[#15803d] dark:text-emerald-300">
+                      <td className="py-2.5 pr-3 text-right tabular-nums font-bold text-[#567257] dark:text-emerald-300">
                         ₹{m.mspInrPerQtl}
                       </td>
                       <td className="py-2.5 text-right">
                         <button
                           onClick={() => handleSaveFavorite('crop', m.crop, m.mspInrPerQtl)}
-                          className="text-xs font-semibold text-[#15803d] dark:text-emerald-300 hover:underline"
+                          className="text-xs font-semibold text-[#567257] dark:text-emerald-300 hover:underline"
                         >
                           {t.save}
                         </button>
@@ -384,7 +384,7 @@ export function MarketModule() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#0f2b1c] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
+          <div className="lg:col-span-5 rounded-3xl bg-[#FAFCF8] dark:bg-[#253429] border border-emerald-900/12 dark:border-emerald-200/15 p-6 space-y-4">
             <h3 className="text-lg font-bold">{t.savedFavMandis}</h3>
             {isGuest ? (
               <p className="text-xs text-emerald-950/65 dark:text-emerald-100/65">
@@ -405,7 +405,7 @@ export function MarketModule() {
                       </div>
                     </div>
                     {fav.targetPrice > 0 && (
-                      <span className="tabular-nums font-bold text-[#15803d] dark:text-emerald-300">
+                      <span className="tabular-nums font-bold text-[#567257] dark:text-emerald-300">
                         ₹{fav.targetPrice}/Qtl
                       </span>
                     )}
