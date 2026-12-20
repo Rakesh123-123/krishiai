@@ -48,6 +48,7 @@ const LOGIN_COPY: Record<
     popupClosed: string;
     popupBlocked: string;
     networkError: string;
+    unauthorizedDomain: string;
     genericError: string;
     googleSuccess: string;
   }
@@ -64,6 +65,8 @@ const LOGIN_COPY: Record<
     popupClosed: 'Google sign-in was cancelled. Tap again to try.',
     popupBlocked: 'Popup was blocked. Please use your name above to start.',
     networkError: 'No internet connection. Please check and try again.',
+    unauthorizedDomain:
+      'Google login is not enabled for this website address yet. Please use your name above to start (site admin: add this domain in Firebase Authorized domains).',
     genericError: 'Could not sign in right now. Please try using your name.',
     googleSuccess: 'Signed in with Google!',
   },
@@ -79,6 +82,8 @@ const LOGIN_COPY: Record<
     popupClosed: 'Google लॉगिन बंद हो गया। फिर से बटन दबाएँ।',
     popupBlocked: 'पॉपअप रुक गया। ऊपर अपना नाम लिखकर शुरू करें।',
     networkError: 'इंटरनेट कनेक्शन नहीं है। जांच कर फिर कोशिश करें।',
+    unauthorizedDomain:
+      'इस वेबसाइट पते पर Google लॉगिन अभी चालू नहीं है। कृपया ऊपर अपना नाम लिखकर शुरू करें (एडमिन: इस डोमेन को Firebase Authorized domains में जोड़ें)।',
     genericError: 'अभी लॉगिन नहीं हो सका। कृपया अपना नाम लिखकर शुरू करें।',
     googleSuccess: 'Google से लॉगिन हो गया!',
   },
@@ -94,6 +99,8 @@ const LOGIN_COPY: Record<
     popupClosed: 'Google লগইন বন্ধ হয়েছে। আবার চেষ্টা করুন।',
     popupBlocked: 'পপআপ বন্ধ আছে। উপরে আপনার নাম লিখে শুরু করুন।',
     networkError: 'ইন্টারনেট সংযোগ নেই। পরীক্ষা করে আবার চেষ্টা করুন।',
+    unauthorizedDomain:
+      'এই ওয়েবসাইট ঠিকানায় Google লগইন এখনো চালু হয়নি। উপরে আপনার নাম লিখে শুরু করুন (অ্যাডমিন: Firebase Authorized domains-এ এই ডোমেইনটি যোগ করুন)।',
     genericError: 'এখন লগইন করা যাচ্ছে না। আপনার নাম লিখে শুরু করুন।',
     googleSuccess: 'Google দিয়ে লগইন হয়েছে!',
   },
@@ -149,6 +156,8 @@ export function AuthViews() {
         setErrorMsg(copy.popupBlocked);
       } else if (code === 'auth/network-request-failed') {
         setErrorMsg(copy.networkError);
+      } else if (code === 'auth/unauthorized-domain' || code === 'auth/operation-not-allowed') {
+        setErrorMsg(copy.unauthorizedDomain);
       } else {
         setErrorMsg(copy.genericError);
       }

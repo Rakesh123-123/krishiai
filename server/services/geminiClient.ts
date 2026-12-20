@@ -130,7 +130,9 @@ let sharedAudioAi: GoogleGenAI | null = null;
 export function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new GeminiConfigError('GEMINI_API_KEY is not configured in Settings > Secrets.');
+    throw new GeminiConfigError(
+      'GEMINI_API_KEY is not configured. Set it in Settings > Secrets (AI Studio) or Project Settings > Environment Variables (Vercel).'
+    );
   }
   if (!sharedAi || cachedApiKey !== apiKey) {
     cachedApiKey = apiKey;
@@ -182,7 +184,7 @@ async function runInteractionWithFallback<T>(
     } catch (err) {
       if (isAuthOrKeyError(err)) {
         throw new GeminiConfigError(
-          'Your Gemini API key could not be authenticated. Please check or update it in Settings > Secrets.'
+          'Your Gemini API key could not be authenticated. Please check GEMINI_API_KEY in Settings > Secrets (AI Studio) or Environment Variables (Vercel).'
         );
       }
       if (isRateLimitError(err)) {
@@ -207,7 +209,7 @@ async function runInteractionWithFallback<T>(
   throw new GeminiRateLimitError(
     `Gemini Free Tier daily request quota was reached${
       retryHint ? ` (retry in ~${retryHint})` : ''
-    }. Please retry later or select a billing-enabled API key in Settings > Secrets.`,
+    }. Please retry later or select a billing-enabled API key in Settings > Secrets (or Vercel Environment Variables).`,
     retryHint
   );
 }
@@ -953,7 +955,7 @@ export async function* streamChatWithKrishiBot(
     } catch (err) {
       if (isAuthOrKeyError(err)) {
         throw new GeminiConfigError(
-          'Your Gemini API key could not be authenticated. Please check or update it in Settings > Secrets.'
+          'Your Gemini API key could not be authenticated. Please check GEMINI_API_KEY in Settings > Secrets (AI Studio) or Environment Variables (Vercel).'
         );
       }
       if (emitted) {
@@ -987,7 +989,7 @@ export async function* streamChatWithKrishiBot(
       } catch (plainErr) {
         if (isAuthOrKeyError(plainErr)) {
           throw new GeminiConfigError(
-            'Your Gemini API key could not be authenticated. Please check or update it in Settings > Secrets.'
+            'Your Gemini API key could not be authenticated. Please check GEMINI_API_KEY in Settings > Secrets (AI Studio) or Environment Variables (Vercel).'
           );
         }
         if (isRateLimitError(plainErr)) {
@@ -1010,7 +1012,7 @@ export async function* streamChatWithKrishiBot(
     throw new GeminiRateLimitError(
       `Gemini Free Tier daily request quota was reached${
         retryHint ? ` (retry in ~${retryHint})` : ''
-      }. Please retry later or select a billing-enabled API key in Settings > Secrets.`,
+      }. Please retry later or select a billing-enabled API key in Settings > Secrets (or Vercel Environment Variables).`,
       retryHint
     );
   }
@@ -1135,7 +1137,7 @@ export async function transcribeFarmerAudio(params: {
   } catch (err) {
     if (isAuthOrKeyError(err)) {
       throw new GeminiConfigError(
-        'Your Gemini API key could not be authenticated. Please check or update it in Settings > Secrets.'
+        'Your Gemini API key could not be authenticated. Please check GEMINI_API_KEY in Settings > Secrets (AI Studio) or Environment Variables (Vercel).'
       );
     }
     if (isRateLimitError(err)) {
@@ -1270,7 +1272,7 @@ export async function synthesizeKrishiBotSpeech(params: {
   } catch (err) {
     if (isAuthOrKeyError(err)) {
       throw new GeminiConfigError(
-        'Your Gemini API key could not be authenticated. Please check or update it in Settings > Secrets.'
+        'Your Gemini API key could not be authenticated. Please check GEMINI_API_KEY in Settings > Secrets (AI Studio) or Environment Variables (Vercel).'
       );
     }
     if (isRateLimitError(err)) {
